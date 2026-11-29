@@ -728,6 +728,7 @@
       <div class="row-top"><span class="label">보유 종목 <span id="stDate"></span></span><span class="st-btns"><button type="button" class="btn sm" id="stLive" hidden>시세 새로고침</button><button type="button" class="btn sm" id="stSave" hidden>엑셀에 반영</button><button type="button" class="btn sm" id="stAdd" hidden>+ 종목 추가</button></span></div>
       <div class="scroll-x"><table class="t st-t" id="stTable"></table></div>
       <div class="note">엑셀 주식 시트(tblStocks 표)에 적은 값으로 계산해요. 설정 → 주식 시세에 키를 넣으면 열거나 새로고침할 때 종목코드가 적힌 종목의 시세를 받아와요: 미국은 Finnhub 현재가, 국내는 공공데이터포털(금융위원회)의 전 영업일 종가예요. 국내는 엑셀에 더 최근 날짜의 현재가가 있으면 엑셀 값을 써요. USD 종목의 환율은 유럽중앙은행(ECB) 기준 환율(하루 한 번 발표)로 바꿔서 보여 줘요. 받은 값은 화면에만 쓰고, 엑셀에 반영을 눌러야 엑셀에 저장돼요.
+        자산 탭의 '투자' 항목 중 자산명이나 계좌별칭이 종목의 계좌와 같은 항목은 그 계좌 종목들의 평가금액으로 보여 줘요(엑셀에 반영을 누르면 자산 잔액도 함께 저장해요).
         USD 종목은 환율 칸 하나로 매입·평가를 모두 원화로 바꿔서 환율 변동 손익은 따로 나누지 않아요. 수량이 0인 종목은 숨겨요.
         자산 탭의 '투자' 계좌 잔액과는 따로 계산해요. 색은 국내 증권 앱처럼 이익은 빨강, 손실은 파랑이에요.</div>
     </div>
@@ -849,8 +850,9 @@ const CACHE_KEY = 'gagyebu-dashboard-cache-v4';
 const LOCK_KEY = 'gagyebu-dashboard-lock-v1';
 const PREF_KEY = 'gagyebu-dashboard-prefs-v1';
 // 고칠 때마다 APP_VERSION을 올리고 CHANGES 맨 앞에 한 줄 추가해요. '새 버전 확인'이 이 값을 비교해요.
-const APP_VERSION = '1.14';
+const APP_VERSION = '1.15';
 const CHANGES = [
+  ['1.15', '2026-11-29', ['자산의 투자 항목을 주식 시세에 연동: 자산명이나 계좌별칭이 주식 시트의 계좌와 같으면 그 계좌 종목들의 평가금액으로 자산 합계·구성·목표에 반영해요', '주식 탭의 엑셀에 반영을 누르면 연동된 자산 잔액과 기준일도 함께 저장해요']],
   ['1.14', '2026-11-29', ['국내 종목 종가를 공공데이터포털(금융위원회_주식시세정보)에서 받아와요: 전 영업일 종가라서 엑셀에 더 최근 값이 있으면 엑셀 값을 써요 (설정 → 주식 시세에 키 필요)', '종목 추가·수정 창에서 현재가·환율·기준일 칸을 뺐어요 (자동으로 받아와요)']],
   ['1.13', '2026-11-28', ['주식 탭: 열거나 새로고침할 때 미국 종목 현재가를 Finnhub에서 받아와요 (설정 → 주식 시세에 무료 키를 넣어야 해요)', 'USD 종목의 환율을 유럽중앙은행(ECB) 기준 환율로 받아와요 (키 없음, 하루 한 번 발표)', '받은 값은 화면에만 쓰고, 엑셀에 반영 버튼을 누르면 주식 시트의 현재가·환율·기준일에 저장해요']],
   ['1.12', '2026-11-27', ['주식 탭 추가: 엑셀 주식 시트의 보유 종목으로 평가금액·손익·수익률, 종목별 비중, 계좌별 합계를 보여 줘요', 'Microsoft에 연결돼 있으면 주식 탭에서 종목을 추가·수정·삭제할 수 있어요']],
@@ -1571,7 +1573,7 @@ function incomeYear(y) {
 }
 function assetSplit(bar, legend) {
   const types = {};
-  M.assets.forEach(a => types[a.type] = (types[a.type] || 0) + a.amt);
+  assetsView().forEach(a => types[a.type] = (types[a.type] || 0) + a.amt);
   split(bar, legend, Object.entries(types).filter(t => t[1] > 0).sort((a, b) => b[1] - a[1])
     .map(([name, v], i) => ({ name: `${name} ${man(v)}`, v, color: COLORS[(i + 3) % COLORS.length] })));
 }
@@ -1651,7 +1653,7 @@ function renderOverview() {
   $('#yrSub').innerHTML = I.netTot && expTot ? `${y}년 실수입의 <b>${pct((1 - expTot / I.netTot) * 100)}</b>가 지출 뒤에 남았어요.` : '';
 
   // 자산
-  const aTot = sum(M.assets, a => a.amt), lBal = sum(M.loans, l => l.bal || 0);
+  const aTot = sum(assetsView(), a => a.amt), lBal = sum(M.loans, l => l.bal || 0);
   setNum('#ovAsset', M.assets.length ? aTot : null);
   $('#ovAssetDate').textContent = M.assets[0] && M.assets[0].date ? `기준일 ${M.assets[0].date}` : '';
   $('#ovAssetSub').textContent = lBal ? `할부 남은 금액 ${man(lBal)}을 빼면 ${man(aTot - lBal)}` : '';
@@ -1924,7 +1926,7 @@ const hiddenLoans = () => prefs().hiddenLoans || [];
 const visibleLoans = () => M.loans.filter(l => !hiddenLoans().includes(loanKey(l)));
 const activeLoans = () => M.loans.filter(l => l.status !== '완료');
 function renderAssets() {
-  const as = M.assets, aTot = sum(as, a => a.amt), ls = activeLoans();
+  const as = assetsView(), aTot = sum(as, a => a.amt), ls = activeLoans();
   const lBal = sum(ls, l => l.bal || 0), lMon = sum(ls, l => l.monthly || 0);
   const date = as[0] && as[0].date ? as[0].date : '';
   const ef = M.ef, efR = ef.target ? (ef.cur || 0) / ef.target : null;
@@ -1952,7 +1954,7 @@ function renderAssets() {
   $('#asItems').innerHTML = [...as].sort((a, b) => b.amt - a.amt).map(a => `<div class="hbar">
       <div class="hbar-top"><span>${esc(a.name)} <span style="color:var(--muted);font-size:12px">· ${esc(a.type)}${a.alias ? ' · ' + esc(a.alias) : ''}</span></span><span><b>${won(a.amt)}</b>${ed ? ` <button type="button" class="btn sm" data-asset="${esc(a.name)}">수정</button>` : ''}</span></div>
       <div class="track blurable"><span style="width:${a.amt / amax * 100}%;background:${typeColor[a.type] || '#a3958c'}"></span></div>
-      <div class="sub">${aTot ? `전체의 ${pct(a.amt / aTot * 100)}` : ''}${a.date && a.date !== date ? ` · 기준일 ${a.date}` : ''}${a.amt === 0 ? ' · 잔액 0원' : ''}</div></div>`).join('');
+      <div class="sub">${aTot ? `전체의 ${pct(a.amt / aTot * 100)}` : ''}${a.linked ? ` · 주식 ${a.linked.n}종목 평가금액 연동 (엑셀 잔액 ${won(a.linked.sheet)})` : a.date && a.date !== date ? ` · 기준일 ${a.date}` : ''}${a.amt === 0 ? ' · 잔액 0원' : ''}</div></div>`).join('');
 
   renderSavings();
 
@@ -2078,6 +2080,19 @@ function stView() {
              cost: x.qty * x.avg * k, val: x.qty * (price ?? x.avg) * k, noPrice: price == null, noFx: !fx };
   });
 }
+// 자산 유형 '투자' 중 자산명이나 계좌별칭이 주식 시트의 계좌와 같은 항목은 그 계좌 종목들의 평가금액(시세 반영)으로 보여요.
+// 환율이 없어 평가금액을 못 구한 외화 종목이 있으면 엑셀 잔액을 그대로 써요.
+function assetsView() {
+  const A = (M && M.assets) || [], V = stView();
+  return A.map(a => {
+    if (a.type !== '투자') return a;
+    const keys = [a.name, a.alias].map(k => (k || '').trim()).filter(Boolean);
+    const S = V.filter(x => x.acct && keys.includes(x.acct.trim()));
+    if (!S.length || S.some(x => x.noFx)) return a;
+    const d = S.map(x => x.date).filter(Boolean).sort().pop() || a.date;
+    return { ...a, amt: Math.round(sum(S, x => x.val)), date: d, linked: { n: S.length, sheet: a.amt } };
+  });
+}
 function liveLine() {
   const V = stView(), us = V.filter(x => x.liveSrc === 'fh').length, kr = V.filter(x => x.liveSrc === 'dg'), out = [];
   if (us) out.push(`미국 ${us}종목 현재가 Finnhub ${hhmm(new Date(live.at))}`);
@@ -2157,8 +2172,12 @@ async function liveFetch(force) {
   if (missUs.length) msgs.push(`Finnhub에서 찾지 못한 코드: ${missUs.join(', ')}`);
   if (missKr.length) msgs.push(`공공데이터포털에서 최근 2주 종가를 찾지 못한 코드: ${missKr.join(', ')}`);
   live.msgs = msgs; live.at = Date.now(); live.busy = false;
-  renderStocks();
-  if ($('#stocks').classList.contains('on')) countUp($('#stocks'));
+  renderStocks(); renderSettings();
+  // 자산 연동 금액도 바뀌니 지금 보고 있는 개요·자산 화면을 다시 그려요 (안 보이는 화면은 들어갈 때 그려요)
+  const on = $('.page.on');
+  if (on && on.id === 'overview') renderOverview();
+  if (on && on.id === 'assets') renderAssets();
+  if (on && ['stocks', 'overview', 'assets'].includes(on.id)) countUp(on);
 }
 $('#stLive').onclick = () => liveFetch(true);
 $('#stSave').onclick = () => excelDo('시세', async () => {
@@ -2168,6 +2187,8 @@ $('#stSave').onclick = () => excelDo('시세', async () => {
     if (x.fxLive) ch['환율'] = x.fx;
     await tblUpdate('tblStocks', { '종목명': x.name, '계좌': x.acct }, ch);
   }
+  for (const a of assetsView().filter(y => y.linked && y.amt !== y.linked.sheet))
+    await tblUpdate('tblAssets', { '자산명': a.name }, { '잔액(원)': a.amt, '기준일': a.date || todayIso() });
 });
 // 설정: 키 두 개 (이 브라우저에만 저장)
 function keyMsg(id, t, kind) { const m = $(id); m.textContent = t || ''; m.className = 'form-msg' + (kind ? ' ' + kind : ''); }

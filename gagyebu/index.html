@@ -727,7 +727,7 @@
     <div class="card glass mt">
       <div class="row-top"><span class="label">보유 종목 <span id="stDate"></span></span><span class="st-btns"><button type="button" class="btn sm" id="stLive" hidden>시세 새로고침</button><button type="button" class="btn sm" id="stSave" hidden>엑셀에 반영</button><button type="button" class="btn sm" id="stAdd" hidden>+ 종목 추가</button></span></div>
       <div class="scroll-x"><table class="t st-t" id="stTable"></table></div>
-      <div class="note">엑셀 주식 시트(tblStocks 표)에 적은 값으로 계산해요. 설정에 Finnhub 키를 넣으면 열거나 새로고침할 때 종목코드가 적힌 미국 종목의 현재가를 받아오고, USD 종목의 환율은 유럽중앙은행(ECB) 기준 환율(하루 한 번 발표)로 바꿔서 보여 줘요. 받은 값은 화면에만 쓰고, 엑셀에 반영을 눌러야 엑셀에 저장돼요. 국내 종목은 엑셀에 적은 현재가를 써요.
+      <div class="note">엑셀 주식 시트(tblStocks 표)에 적은 값으로 계산해요. 설정 → 주식 시세에 키를 넣으면 열거나 새로고침할 때 종목코드가 적힌 종목의 시세를 받아와요: 미국은 Finnhub 현재가, 국내는 공공데이터포털(금융위원회)의 전 영업일 종가예요. 국내는 엑셀에 더 최근 날짜의 현재가가 있으면 엑셀 값을 써요. USD 종목의 환율은 유럽중앙은행(ECB) 기준 환율(하루 한 번 발표)로 바꿔서 보여 줘요. 받은 값은 화면에만 쓰고, 엑셀에 반영을 눌러야 엑셀에 저장돼요.
         USD 종목은 환율 칸 하나로 매입·평가를 모두 원화로 바꿔서 환율 변동 손익은 따로 나누지 않아요. 수량이 0인 종목은 숨겨요.
         자산 탭의 '투자' 계좌 잔액과는 따로 계산해요. 색은 국내 증권 앱처럼 이익은 빨강, 손실은 파랑이에요.</div>
     </div>
@@ -791,14 +791,22 @@
       </div>
       <div class="set-item glass">
         <button type="button" class="set-row" data-panel="live" aria-expanded="false">
-          <span class="set-t"><b>주식 시세 (Finnhub)</b><small id="liveRowState"></small></span><span class="set-chev">›</span></button>
+          <span class="set-t"><b>주식 시세 (자동으로 받기)</b><small id="liveRowState"></small></span><span class="set-chev">›</span></button>
         <div class="set-panel" id="panel-live" hidden>
-          <div class="sub">미국 주식 현재가를 Finnhub에서 받아와요. finnhub.io에서 무료로 가입하면 키를 받을 수 있어요. 키는 이 브라우저에만 저장돼서 휴대폰과 PC에 각각 넣어야 해요.
-            국내 주식은 Finnhub 무료 등급에서 받을 수 없어서 엑셀에 적은 값을 써요. 원/달러 환율은 키 없이 유럽중앙은행(ECB) 기준 환율을 받아요.</div>
+          <div class="sub">앱을 열거나 새로고침할 때 종목코드가 적힌 종목의 시세를 받아와요. 키는 이 브라우저에만 저장돼서 휴대폰과 PC에 각각 넣어야 해요.
+            원/달러 환율은 키 없이 유럽중앙은행(ECB) 기준 환율을 받아요.</div>
+          <div class="sub" style="margin-top:12px"><b>미국 주식 · Finnhub</b> 현재가예요. finnhub.io에서 무료로 가입하면 키를 받을 수 있어요.</div>
           <form class="form" id="liveForm">
             <label>Finnhub API 키<input id="liveKey" type="password" autocomplete="off" spellcheck="false" placeholder="finnhub.io 대시보드에서 복사"></label>
             <div class="form-msg" id="liveMsg"></div>
             <div class="btns-l"><button class="btn primary" id="liveSave">저장하고 시험</button><button type="button" class="btn" id="liveDel">키 지우기</button></div>
+          </form>
+          <div class="sub" style="margin-top:16px"><b>국내 주식 · 공공데이터포털</b> 금융위원회_주식시세정보의 <b>전 영업일 종가</b>예요. 실시간이 아니고, 기준일 다음 영업일 오후 1시 이후에 올라와요.
+            data.go.kr에서 가입하고 '금융위원회_주식시세정보'를 활용 신청하면 마이페이지에서 일반 인증키를 받을 수 있어요. 출처: 금융위원회(공공데이터포털), 공공누리 제4유형.</div>
+          <form class="form" id="liveKrForm">
+            <label>공공데이터포털 일반 인증키<input id="liveKrKey" type="password" autocomplete="off" spellcheck="false" placeholder="data.go.kr 마이페이지의 일반 인증키"></label>
+            <div class="form-msg" id="liveKrMsg"></div>
+            <div class="btns-l"><button class="btn primary" id="liveKrSave">저장하고 시험</button><button type="button" class="btn" id="liveKrDel">키 지우기</button></div>
           </form>
         </div>
       </div>
@@ -841,8 +849,9 @@ const CACHE_KEY = 'gagyebu-dashboard-cache-v4';
 const LOCK_KEY = 'gagyebu-dashboard-lock-v1';
 const PREF_KEY = 'gagyebu-dashboard-prefs-v1';
 // 고칠 때마다 APP_VERSION을 올리고 CHANGES 맨 앞에 한 줄 추가해요. '새 버전 확인'이 이 값을 비교해요.
-const APP_VERSION = '1.13';
+const APP_VERSION = '1.14';
 const CHANGES = [
+  ['1.14', '2026-11-29', ['국내 종목 종가를 공공데이터포털(금융위원회_주식시세정보)에서 받아와요: 전 영업일 종가라서 엑셀에 더 최근 값이 있으면 엑셀 값을 써요 (설정 → 주식 시세에 키 필요)', '종목 추가·수정 창에서 현재가·환율·기준일 칸을 뺐어요 (자동으로 받아와요)']],
   ['1.13', '2026-11-28', ['주식 탭: 열거나 새로고침할 때 미국 종목 현재가를 Finnhub에서 받아와요 (설정 → 주식 시세에 무료 키를 넣어야 해요)', 'USD 종목의 환율을 유럽중앙은행(ECB) 기준 환율로 받아와요 (키 없음, 하루 한 번 발표)', '받은 값은 화면에만 쓰고, 엑셀에 반영 버튼을 누르면 주식 시트의 현재가·환율·기준일에 저장해요']],
   ['1.12', '2026-11-27', ['주식 탭 추가: 엑셀 주식 시트의 보유 종목으로 평가금액·손익·수익률, 종목별 비중, 계좌별 합계를 보여 줘요', 'Microsoft에 연결돼 있으면 주식 탭에서 종목을 추가·수정·삭제할 수 있어요']],
   ['1.11', '2026-11-24', ['Microsoft 로그인이 만료되면(브라우저 앱은 24시간) 버튼 없이 자동으로 다시 연결해요', '인터넷이 끊기거나 Microsoft 서버가 바쁠 때는 로그인 정보를 지우지 않아요', '연결이 안 돼 있으면 시작할 때 위쪽에 연결 안내가 떠요']],
@@ -2040,45 +2049,75 @@ function renderStocks() {
   $('#stDate').textContent = '';
   $('#stTable').innerHTML = S.length ? `<tr><th>종목</th><th class="n">수량</th><th class="n">평균단가</th><th class="n">현재가</th><th class="n">평가금액</th><th class="n">손익</th><th class="n">수익률</th><th class="n">비중</th>${ed ? '<th></th>' : ''}</tr>` +
     [...S].sort((a, b) => b.val - a.val).map(x => { const p = x.val - x.cost; return `<tr>
-      <td class="nm">${esc(x.name)}<small>${[x.code, x.acct, x.cur !== 'KRW' ? `${x.cur}${x.fx ? ' · 환율 ' + x.fx.toLocaleString('ko-KR') : ' · 환율 없음'}` : '', x.date ? (x.live ? 'Finnhub ' : '기준 ') + x.date.slice(2).replace(/-/g, '.') : ''].filter(Boolean).map(esc).join(' · ')}</small></td>
+      <td class="nm">${esc(x.name)}<small>${[x.code, x.acct, x.cur !== 'KRW' ? `${x.cur}${x.fx ? ' · 환율 ' + x.fx.toLocaleString('ko-KR') : ' · 환율 없음'}` : '', x.date ? (x.liveSrc === 'fh' ? 'Finnhub ' : x.liveSrc === 'dg' ? '종가 ' : '기준 ') + x.date.slice(2).replace(/-/g, '.') : ''].filter(Boolean).map(esc).join(' · ')}</small></td>
       <td class="n">${stQty(x.qty)}</td><td class="n">${stPrice(x.avg, x.cur)}</td><td class="n">${x.noPrice ? '<span style="color:var(--muted)">-</span>' : stPrice(x.price, x.cur)}</td>
       <td class="n"><b>${x.noFx ? '-' : won(x.val)}</b></td><td class="n ${stCls(p)}">${x.noFx ? '-' : stWon(p)}</td>
       <td class="n ${stCls(p)}">${stPct(x.cost ? p / x.cost * 100 : null)}</td><td class="n">${val && !x.noFx ? pct(x.val / val * 100) : '-'}</td>
       ${ed ? `<td><button type="button" class="btn sm" data-stock="${x.i}">수정</button></td>` : ''}</tr>`; }).join('')
     : '';
 }
-// 시세: 미국 종목 현재가는 Finnhub(키 필요), 원/달러 환율은 ECB 기준 환율(키 없음). 받은 값은 화면에만 덧씌워요.
+// 시세: 미국 종목 현재가는 Finnhub(키 필요), 원/달러 환율은 ECB 기준 환율(키 없음),
+// 국내 종목은 공공데이터포털 금융위원회_주식시세정보의 전 영업일 종가(키 필요). 받은 값은 화면에만 덧씌워요.
 // 토스증권 API는 브라우저 호출을 허용하지 않고 허용 IP 제한이 있어서 여기서 쓰지 않아요.
-const FH_KEY = 'gagyebu-finnhub-key';
-const live = { q: {}, miss: [], fx: null, at: 0, msgs: [], busy: false };
+const FH_KEY = 'gagyebu-finnhub-key', DG_KEY = 'gagyebu-datagokr-key';
+const live = { q: {}, kr: {}, fx: null, at: 0, msgs: [], busy: false };
 const dIso = d => iso({ y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() });
+const krCode = c => { c = String(c || '').trim().toUpperCase(); return /^\d{1,6}$/.test(c) ? c.padStart(6, '0') : c; };
 function stView() {
   return ((M && M.stocks) || []).map(x => {
-    if (x.cur !== 'USD') return x;
-    const q = x.code ? live.q[x.code.toUpperCase()] : null, f = live.fx ? live.fx.rate : null;
+    let q = null, f = null;
+    if (x.cur === 'USD') { q = x.code ? live.q[x.code.toUpperCase()] || null : null; f = live.fx ? live.fx.rate : null; }
+    else if (x.cur === 'KRW' && x.code) {
+      // 공공데이터는 전 영업일 종가라서, 엑셀에 더 최근 값(예: PC 스크립트로 받은 장중 값)이 있으면 엑셀 값을 써요
+      const k = live.kr[krCode(x.code)];
+      if (k && (x.price == null || !x.date || k.date > x.date)) q = k;
+    }
     if (!q && !f) return x;
     const price = q ? q.c : x.price, fx = f || x.fx, k = fx || 0;
-    return { ...x, price, fx, date: q ? q.date : x.date, live: !!q, fxLive: !!f,
+    return { ...x, price, fx, date: q ? q.date : x.date, live: !!q, liveSrc: q ? q.src : '', fxLive: !!f,
              cost: x.qty * x.avg * k, val: x.qty * (price ?? x.avg) * k, noPrice: price == null, noFx: !fx };
   });
 }
 function liveLine() {
-  const n = Object.keys(live.q).length, out = [];
-  if (n) out.push(`미국 ${n}종목 현재가 Finnhub ${hhmm(new Date(live.at))}`);
-  if (live.fx) out.push(`환율 ${live.fx.rate.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}원 (ECB ${live.fx.date.slice(5).replace('-', '.')})`);
-  return (out.length ? `<br>실시간 · ${out.join(' · ')}` : '') + (live.msgs.length ? `<br><span style="color:var(--muted)">${live.msgs.map(esc).join(' · ')}</span>` : '');
+  const V = stView(), us = V.filter(x => x.liveSrc === 'fh').length, kr = V.filter(x => x.liveSrc === 'dg'), out = [];
+  if (us) out.push(`미국 ${us}종목 현재가 Finnhub ${hhmm(new Date(live.at))}`);
+  if (kr.length) { const d = kr.map(x => x.date).sort().pop(); out.push(`국내 ${kr.length}종목 ${d.slice(5).replace('-', '.')} 종가 (출처: 금융위원회, 공공데이터포털)`); }
+  if (live.fx && V.some(x => x.fxLive)) out.push(`환율 ${live.fx.rate.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}원 (ECB ${live.fx.date.slice(5).replace('-', '.')})`);
+  return (out.length ? `<br>자동 시세 · ${out.join(' · ')}` : '') + (live.msgs.length ? `<br><span style="color:var(--muted)">${live.msgs.map(esc).join(' · ')}</span>` : '');
 }
 function paintLiveBtn() {
   const b = $('#stLive'); if (!b) return;
-  b.hidden = !((M && M.stocks) || []).some(x => x.cur === 'USD');
+  b.hidden = !((M && M.stocks) || []).some(x => x.cur === 'USD' || x.code);
   b.disabled = live.busy; b.textContent = live.busy ? '받는 중…' : '시세 새로고침';
 }
 async function fhQuote(sym, key) {
   const r = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(sym)}&token=${encodeURIComponent(key)}`);
-  if (r.status === 401 || r.status === 403) throw Object.assign(new Error('Finnhub 키가 맞지 않아요'), { fh: 'key' });
-  if (r.status === 429) throw Object.assign(new Error('Finnhub 호출 한도(1분 60회)를 넘었어요. 잠시 뒤 다시 해 주세요'), { fh: 'limit' });
+  if (r.status === 401 || r.status === 403) throw Object.assign(new Error('Finnhub 키가 맞지 않아요'), { fatal: 'key' });
+  if (r.status === 429) throw Object.assign(new Error('Finnhub 호출 한도(1분 60회)를 넘었어요. 잠시 뒤 다시 해 주세요'), { fatal: 'limit' });
   if (!r.ok) throw new Error('Finnhub HTTP ' + r.status);
   return r.json();
+}
+// 공공데이터포털 금융위원회_주식시세정보: 최근 2주 안에서 가장 최근 기준일의 종가
+async function dgClose(code, key) {
+  const from = new Date(Date.now() - 14 * 864e5), ymd = dIso(from).replace(/-/g, '');
+  const k = /%[0-9A-Fa-f]{2}/.test(key) ? key : encodeURIComponent(key); // 인코딩 키·디코딩 키 둘 다 받아요
+  const r = await fetch(`https://apis.data.go.kr/1160100/GetStockSecuritiesInfoService_V2/getStockPriceInfo_V2?serviceKey=${k}&resultType=json&numOfRows=30&pageNo=1&likeSrtnCd=${encodeURIComponent(code)}&beginBasDt=${ymd}`);
+  let j = null; try { j = await r.json(); } catch (e) {}
+  const err = j && j.OpenAPI_ServiceResponse && j.OpenAPI_ServiceResponse.cmmMsgHeader;
+  if (err || r.status === 401 || r.status === 403) {
+    const rc = err ? String(err.returnReasonCode) : '';
+    throw Object.assign(new Error(rc === '20' || rc === '30' || r.status === 401 ? '공공데이터포털 키가 맞지 않거나 아직 사용 승인 전이에요'
+      : rc === '22' ? '공공데이터포털 하루 호출 한도를 넘었어요' : '공공데이터포털 오류: ' + (err ? err.errMsg || err.returnAuthMsg : 'HTTP ' + r.status)), { fatal: 'key' });
+  }
+  if (!r.ok || !j) throw new Error('공공데이터포털 HTTP ' + r.status);
+  const hdr = j.response && j.response.header;
+  if (hdr && hdr.resultCode && hdr.resultCode !== '00') throw new Error('공공데이터포털: ' + hdr.resultMsg);
+  let it = (((j.response || {}).body || {}).items || {}).item || [];
+  if (!Array.isArray(it)) it = [it];
+  it = it.filter(x => String(x.srtnCd).replace(/^A/, '') === code && Number(x.clpr) > 0).sort((a, b) => String(b.basDt).localeCompare(String(a.basDt)));
+  if (!it.length) return null;
+  const d = String(it[0].basDt);
+  return { c: Number(it[0].clpr), date: `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`, src: 'dg' };
 }
 async function ecbUsdKrw() {
   // ECB는 유로 기준 환율만 줘서 (원/유로) ÷ (달러/유로)로 원/달러를 계산해요
@@ -2090,28 +2129,33 @@ async function ecbUsdKrw() {
   if (!(v.KRW && v.USD && v.KRW.val > 0 && v.USD.val > 0)) throw new Error('ECB 환율 형식이 달라요');
   return { rate: Math.round(v.KRW.val / v.USD.val * 100) / 100, date: v.KRW.date < v.USD.date ? v.KRW.date : v.USD.date };
 }
+// 종목을 차례로 받아요 (한 번에 몰아 보내지 않음). 키 오류처럼 다 같이 실패할 오류면 멈춰요
+async function liveEach(list, get, put, label, msgs, miss) {
+  for (const s of list) {
+    try { const q = await get(s); if (q) put(s, q); else miss.push(s); }
+    catch (e) { msgs.push(e.fatal ? e.message : `${s} ${label}를 받지 못했어요: ${e.message}`); if (e.fatal) break; }
+  }
+}
 async function liveFetch(force) {
   const S = (M && M.stocks) || [];
   const us = [...new Set(S.filter(x => x.cur === 'USD' && x.code).map(x => x.code.toUpperCase()))];
-  if (!S.some(x => x.cur === 'USD')) return;
+  const kr = [...new Set(S.filter(x => x.cur === 'KRW' && x.code).map(x => krCode(x.code)))];
+  const hasUsd = S.some(x => x.cur === 'USD');
+  if (!hasUsd && !kr.length) return;
   if (live.busy || (!force && Date.now() - live.at < 15e3)) return; // 시작할 때 저장본·OneDrive로 두 번 그려도 한 번만
   live.busy = true; paintLiveBtn();
-  const key = store.get(FH_KEY), msgs = [], miss = [];
-  const jobs = [ecbUsdKrw().then(f => { live.fx = f; }).catch(e => { msgs.push('환율을 받지 못했어요: ' + e.message); })];
-  if (us.length && key) {
-    jobs.push((async () => {
-      for (const s of us) { // 한 번에 몰아 보내지 않고 차례로
-        try {
-          const j = await fhQuote(s, key);
-          if (j && j.c > 0) live.q[s] = { c: j.c, date: j.t ? dIso(new Date(j.t * 1000)) : todayIso() };
-          else { delete live.q[s]; miss.push(s); }
-        } catch (e) { msgs.push(e.fh ? e.message : `${s} 현재가를 받지 못했어요: ${e.message}`); if (e.fh) break; }
-      }
-    })());
-  } else if (us.length) msgs.push('설정 → 주식 시세에 Finnhub 키를 넣으면 미국 종목 현재가도 받아와요');
+  const fk = store.get(FH_KEY), dk = store.get(DG_KEY), msgs = [], missUs = [], missKr = [], jobs = [];
+  if (hasUsd) jobs.push(ecbUsdKrw().then(f => { live.fx = f; }).catch(e => { msgs.push('환율을 받지 못했어요: ' + e.message); }));
+  if (us.length && fk) jobs.push(liveEach(us, async s => { const j = await fhQuote(s, fk); return j && j.c > 0 ? { c: j.c, date: j.t ? dIso(new Date(j.t * 1000)) : todayIso(), src: 'fh' } : null; },
+    (s, q) => { live.q[s] = q; }, '현재가', msgs, missUs));
+  else if (us.length) msgs.push('설정 → 주식 시세에 Finnhub 키를 넣으면 미국 종목 현재가를 받아와요');
+  if (kr.length && dk) jobs.push(liveEach(kr, s => dgClose(s, dk), (s, q) => { live.kr[s] = q; }, '종가', msgs, missKr));
+  else if (kr.length) msgs.push('설정 → 주식 시세에 공공데이터포털 키를 넣으면 국내 종목 종가를 받아와요');
   if (S.some(x => x.cur === 'USD' && !x.code)) msgs.push('종목코드가 빈 USD 종목은 현재가를 받지 않아요');
   await Promise.all(jobs);
-  if (miss.length) msgs.push(`Finnhub에서 찾지 못한 코드: ${miss.join(', ')}`);
+  missUs.forEach(s => delete live.q[s]); missKr.forEach(s => delete live.kr[s]);
+  if (missUs.length) msgs.push(`Finnhub에서 찾지 못한 코드: ${missUs.join(', ')}`);
+  if (missKr.length) msgs.push(`공공데이터포털에서 최근 2주 종가를 찾지 못한 코드: ${missKr.join(', ')}`);
   live.msgs = msgs; live.at = Date.now(); live.busy = false;
   renderStocks();
   if ($('#stocks').classList.contains('on')) countUp($('#stocks'));
@@ -2125,55 +2169,55 @@ $('#stSave').onclick = () => excelDo('시세', async () => {
     await tblUpdate('tblStocks', { '종목명': x.name, '계좌': x.acct }, ch);
   }
 });
-function liveMsg(t, kind) { const m = $('#liveMsg'); m.textContent = t || ''; m.className = 'form-msg' + (kind ? ' ' + kind : ''); }
+// 설정: 키 두 개 (이 브라우저에만 저장)
+function keyMsg(id, t, kind) { const m = $(id); m.textContent = t || ''; m.className = 'form-msg' + (kind ? ' ' + kind : ''); }
 function renderLiveSet() {
-  const has = !!store.get(FH_KEY);
-  $('#liveRowState').textContent = has ? '키가 저장돼 있어요 · 미국 종목 현재가를 받아와요' : '키 없음 · 넣으면 미국 종목 현재가를 받아와요';
-  $('#liveKey').placeholder = has ? '저장돼 있어요 (바꾸려면 새 키를 넣어요)' : 'finnhub.io 대시보드에서 복사';
-  $('#liveDel').hidden = !has;
+  const fh = !!store.get(FH_KEY), dg = !!store.get(DG_KEY);
+  $('#liveRowState').textContent = `미국(Finnhub) ${fh ? '키 있음' : '키 없음'} · 국내(공공데이터포털) ${dg ? '키 있음' : '키 없음'}`;
+  $('#liveKey').placeholder = fh ? '저장돼 있어요 (바꾸려면 새 키를 넣어요)' : 'finnhub.io 대시보드에서 복사';
+  $('#liveKrKey').placeholder = dg ? '저장돼 있어요 (바꾸려면 새 키를 넣어요)' : 'data.go.kr 마이페이지의 일반 인증키';
+  $('#liveDel').hidden = !fh; $('#liveKrDel').hidden = !dg;
 }
-$('#liveForm').onsubmit = async e => {
-  e.preventDefault();
-  const key = $('#liveKey').value.trim();
-  if (!key) return liveMsg('키를 붙여 넣어 주세요.', 'err');
-  $('#liveSave').disabled = true; liveMsg('AAPL 현재가로 시험하는 중이에요…');
-  try {
-    const j = await fhQuote('AAPL', key);
-    store.set(FH_KEY, key); $('#liveKey').value = '';
-    liveMsg(j && j.c > 0 ? `저장했어요. 시험 결과 AAPL $${j.c}` : '저장했어요. (시험 응답에 가격이 없었어요)', 'ok');
-    renderLiveSet(); liveFetch(true);
-  } catch (err) {
-    liveMsg(err.fh === 'key' ? '키가 맞지 않아요. 저장하지 않았어요.' : '시험하지 못했어요: ' + (err instanceof TypeError ? '인터넷 연결을 확인해 주세요.' : err.message), 'err');
-  } finally { $('#liveSave').disabled = false; }
-};
-$('#liveDel').onclick = () => {
-  store.del(FH_KEY); live.q = {}; liveMsg('키를 지웠어요.', 'ok'); renderLiveSet(); if (M) renderStocks();
-};
+function keyForm(form, input, btn, msg, storeKey, test) {
+  $(form).onsubmit = async e => {
+    e.preventDefault();
+    const key = $(input).value.trim();
+    if (!key) return keyMsg(msg, '키를 붙여 넣어 주세요.', 'err');
+    $(btn).disabled = true; keyMsg(msg, '시험하는 중이에요…');
+    try {
+      const ok = await test(key);
+      store.set(storeKey, key); $(input).value = '';
+      keyMsg(msg, '저장했어요. ' + ok, 'ok'); renderLiveSet(); liveFetch(true);
+    } catch (err) {
+      keyMsg(msg, err.fatal === 'key' ? err.message + '. 저장하지 않았어요.' : '시험하지 못했어요: ' + (err instanceof TypeError ? '인터넷 연결을 확인해 주세요.' : err.message), 'err');
+    } finally { $(btn).disabled = false; }
+  };
+}
+keyForm('#liveForm', '#liveKey', '#liveSave', '#liveMsg', FH_KEY, async k => { const j = await fhQuote('AAPL', k); return j && j.c > 0 ? `시험 결과 AAPL $${j.c}` : '(시험 응답에 가격이 없었어요)'; });
+keyForm('#liveKrForm', '#liveKrKey', '#liveKrSave', '#liveKrMsg', DG_KEY, async k => { const q = await dgClose('005930', k); return q ? `시험 결과 삼성전자 ${q.date} 종가 ${q.c.toLocaleString('ko-KR')}원` : '(최근 2주 종가가 없었어요)'; });
+$('#liveDel').onclick = () => { store.del(FH_KEY); live.q = {}; keyMsg('#liveMsg', '키를 지웠어요.', 'ok'); renderLiveSet(); if (M) renderStocks(); };
+$('#liveKrDel').onclick = () => { store.del(DG_KEY); live.kr = {}; keyMsg('#liveKrMsg', '키를 지웠어요.', 'ok'); renderLiveSet(); if (M) renderStocks(); };
 
-// 종목 추가·고치기·지우기 (tblStocks)
+// 종목 추가·고치기·지우기 (tblStocks). 현재가·환율·기준일은 새로고침 때 자동으로 받아서 입력 창에서 뺐어요
 const STOCK_FIELDS = (x = {}) => [
   { key: '종목명', label: '종목명', value: x.name, required: true, ph: '예: SK하이닉스' },
-  { key: '종목코드', label: '종목코드 (선택)', value: x.code, ph: '예: 000660, NVDA' },
+  { key: '종목코드', label: '종목코드 (시세를 받으려면 필요)', value: x.code, ph: '국내 6자리 예: 000660 · 미국 티커 예: NVDA' },
   { key: '계좌', label: '계좌 (선택)', value: x.acct, ph: '예: 토스증권' },
   { key: '통화', label: '통화', options: ['KRW', 'USD'], value: x.cur || 'KRW' },
   { key: '수량', label: '수량', type: 'number', value: x.qty, required: true },
-  { key: '평균단가', label: '평균단가 (통화 기준)', type: 'number', value: x.avg, required: true },
-  { key: '현재가', label: '현재가 (통화 기준)', type: 'number', value: x.price },
-  { key: '환율', label: '환율 (USD일 때, 원/달러)', type: 'number', value: x.cur && x.cur !== 'KRW' ? x.fx : '', ph: '예: 1380' },
-  { key: '기준일', label: '기준일 (현재가 확인한 날)', type: 'date', value: todayIso() },
+  { key: '평균단가', label: '평균단가 (1주, 통화 기준)', type: 'number', value: x.avg, required: true },
   { key: '메모', label: '메모 (선택)', value: x.memo }];
 const stockCheck = (v, self) => !v['종목명'] ? '종목명을 적어 주세요.'
   : !(v['수량'] >= 0) || v['수량'] === '' ? '수량을 적어 주세요.'
   : v['평균단가'] === '' ? '평균단가를 적어 주세요.'
-  : v['통화'] !== 'KRW' && !(v['환율'] > 0) ? 'USD 종목은 환율을 적어 주세요.'
   : (M.stocks || []).some(x => x !== self && x.name === v['종목명'] && x.acct === (v['계좌'] || '')) ? '같은 계좌에 같은 종목이 이미 있어요. 수량과 평균단가를 고쳐 주세요.' : '';
-$('#stAdd').onclick = () => openForm({ title: '종목 추가', note: '평균단가와 현재가는 1주 가격이에요. USD 종목은 달러 가격과 환율을 적어요.',
+$('#stAdd').onclick = () => openForm({ title: '종목 추가', note: '현재가와 환율은 열거나 새로고침할 때 자동으로 받아와요. 종목코드를 꼭 적어 주세요.',
   fields: STOCK_FIELDS(), check: v => stockCheck(v), save: v => addTableRow(null, 'tblStocks', v) });
 $('#stTable').addEventListener('click', e => {
   const b = e.target.closest('[data-stock]'); if (!b) return;
   const x = (M.stocks || []).find(y => y.i === +b.dataset.stock); if (!x) return;
   const key = { '종목명': x.name, '계좌': x.acct };
-  openForm({ title: `${x.name} 고치기`, note: '사고팔았으면 수량·평균단가를, 시세를 확인했으면 현재가와 기준일을 고쳐요. 수량을 0으로 하면 화면에서 숨겨요.',
+  openForm({ title: `${x.name} 고치기`, note: '사고팔았으면 수량과 평균단가를 고쳐요. 현재가는 새로고침 때 자동으로 받아와요. 수량을 0으로 하면 화면에서 숨겨요.',
     fields: STOCK_FIELDS(x), check: v => stockCheck(v, x),
     save: v => tblUpdate('tblStocks', key, v),
     danger: { label: '이 종목 지우기', confirm: `'${x.name}'을 엑셀 주식 표에서 지울까요?`, run: () => tblDelete('tblStocks', key) } });

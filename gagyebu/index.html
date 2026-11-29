@@ -803,7 +803,7 @@
             <div class="btns-l"><button class="btn primary" id="liveSave">저장하고 시험</button><button type="button" class="btn" id="liveDel">키 지우기</button></div>
           </form>
           <div class="sub" style="margin-top:16px"><b>국내 주식 · 공공데이터포털</b> 금융위원회_주식시세정보의 <b>전 영업일 종가</b>예요. 실시간이 아니고, 기준일 다음 영업일 오후 1시 이후에 올라와요.
-            data.go.kr에서 가입하고 '금융위원회_주식시세정보'를 활용 신청하면 마이페이지에서 일반 인증키를 받을 수 있어요. 출처: 금융위원회(공공데이터포털), 공공누리 제4유형.</div>
+            data.go.kr에서 가입하고 '금융위원회_주식시세정보'를 활용 신청하면 마이페이지에서 일반 인증키를 받을 수 있어요. ETF도 받으려면 '금융위원회_증권상품시세정보'도 활용 신청해 주세요. 출처: 금융위원회(공공데이터포털), 공공누리 제4유형.</div>
           <form class="form" id="liveKrForm">
             <label>공공데이터포털 일반 인증키<input id="liveKrKey" type="password" autocomplete="off" spellcheck="false" placeholder="data.go.kr 마이페이지의 일반 인증키"></label>
             <div class="form-msg" id="liveKrMsg"></div>
@@ -850,8 +850,9 @@ const CACHE_KEY = 'gagyebu-dashboard-cache-v4';
 const LOCK_KEY = 'gagyebu-dashboard-lock-v1';
 const PREF_KEY = 'gagyebu-dashboard-prefs-v1';
 // 고칠 때마다 APP_VERSION을 올리고 CHANGES 맨 앞에 한 줄 추가해요. '새 버전 확인'이 이 값을 비교해요.
-const APP_VERSION = '1.15';
+const APP_VERSION = '1.16';
 const CHANGES = [
+  ['1.16', '2026-11-29', ['국내 ETF 종가도 받아와요: 주식 시세에서 못 찾은 종목코드는 공공데이터포털 증권상품시세정보(ETF)에서 찾아요 (data.go.kr에서 따로 활용 신청 필요)']],
   ['1.15', '2026-11-29', ['자산의 투자 항목을 주식 시세에 연동: 자산명이나 계좌별칭이 주식 시트의 계좌와 같으면 그 계좌 종목들의 평가금액으로 자산 합계·구성·목표에 반영해요', '주식 탭의 엑셀에 반영을 누르면 연동된 자산 잔액과 기준일도 함께 저장해요']],
   ['1.14', '2026-11-29', ['국내 종목 종가를 공공데이터포털(금융위원회_주식시세정보)에서 받아와요: 전 영업일 종가라서 엑셀에 더 최근 값이 있으면 엑셀 값을 써요 (설정 → 주식 시세에 키 필요)', '종목 추가·수정 창에서 현재가·환율·기준일 칸을 뺐어요 (자동으로 받아와요)']],
   ['1.13', '2026-11-28', ['주식 탭: 열거나 새로고침할 때 미국 종목 현재가를 Finnhub에서 받아와요 (설정 → 주식 시세에 무료 키를 넣어야 해요)', 'USD 종목의 환율을 유럽중앙은행(ECB) 기준 환율로 받아와요 (키 없음, 하루 한 번 발표)', '받은 값은 화면에만 쓰고, 엑셀에 반영 버튼을 누르면 주식 시트의 현재가·환율·기준일에 저장해요']],
@@ -2062,7 +2063,7 @@ function renderStocks() {
 // 국내 종목은 공공데이터포털 금융위원회_주식시세정보의 전 영업일 종가(키 필요). 받은 값은 화면에만 덧씌워요.
 // 토스증권 API는 브라우저 호출을 허용하지 않고 허용 IP 제한이 있어서 여기서 쓰지 않아요.
 const FH_KEY = 'gagyebu-finnhub-key', DG_KEY = 'gagyebu-datagokr-key';
-const live = { q: {}, kr: {}, fx: null, at: 0, msgs: [], busy: false };
+const live = { q: {}, kr: {}, etf: new Set(), fx: null, at: 0, msgs: [], busy: false };
 const dIso = d => iso({ y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() });
 const krCode = c => { c = String(c || '').trim().toUpperCase(); return /^\d{1,6}$/.test(c) ? c.padStart(6, '0') : c; };
 function stView() {
@@ -2113,10 +2114,12 @@ async function fhQuote(sym, key) {
   return r.json();
 }
 // 공공데이터포털 금융위원회_주식시세정보: 최근 2주 안에서 가장 최근 기준일의 종가
-async function dgClose(code, key) {
+// kind: 'stock' = 금융위원회_주식시세정보, 'etf' = 금융위원회_증권상품시세정보(ETF). 두 데이터는 활용 신청이 따로예요
+const DG_API = { stock: 'GetStockSecuritiesInfoService_V2/getStockPriceInfo_V2', etf: 'GetSecuritiesProductInfoService_V2/getETFPriceInfo_V2' };
+async function dgClose(code, key, kind = 'stock') {
   const from = new Date(Date.now() - 14 * 864e5), ymd = dIso(from).replace(/-/g, '');
   const k = /%[0-9A-Fa-f]{2}/.test(key) ? key : encodeURIComponent(key); // 인코딩 키·디코딩 키 둘 다 받아요
-  const r = await fetch(`https://apis.data.go.kr/1160100/GetStockSecuritiesInfoService_V2/getStockPriceInfo_V2?serviceKey=${k}&resultType=json&numOfRows=30&pageNo=1&likeSrtnCd=${encodeURIComponent(code)}&beginBasDt=${ymd}`);
+  const r = await fetch(`https://apis.data.go.kr/1160100/${DG_API[kind]}?serviceKey=${k}&resultType=json&numOfRows=30&pageNo=1&likeSrtnCd=${encodeURIComponent(code)}&beginBasDt=${ymd}`);
   let j = null; try { j = await r.json(); } catch (e) {}
   const err = j && j.OpenAPI_ServiceResponse && j.OpenAPI_ServiceResponse.cmmMsgHeader;
   if (err || r.status === 401 || r.status === 403) {
@@ -2164,7 +2167,18 @@ async function liveFetch(force) {
   if (us.length && fk) jobs.push(liveEach(us, async s => { const j = await fhQuote(s, fk); return j && j.c > 0 ? { c: j.c, date: j.t ? dIso(new Date(j.t * 1000)) : todayIso(), src: 'fh' } : null; },
     (s, q) => { live.q[s] = q; }, '현재가', msgs, missUs));
   else if (us.length) msgs.push('설정 → 주식 시세에 Finnhub 키를 넣으면 미국 종목 현재가를 받아와요');
-  if (kr.length && dk) jobs.push(liveEach(kr, s => dgClose(s, dk), (s, q) => { live.kr[s] = q; }, '종가', msgs, missKr));
+  // 주식에서 못 찾은 코드는 ETF에서 찾아요 (한 번 ETF로 찾은 코드는 다음부터 바로 ETF로)
+  let etfOff = false;
+  const krGet = async s => {
+    if (!live.etf.has(s)) { const q = await dgClose(s, dk, 'stock'); if (q) return q; }
+    if (etfOff) return null;
+    try { const q = await dgClose(s, dk, 'etf'); if (q) live.etf.add(s); return q; }
+    catch (e) {
+      if (!e.fatal) throw e;
+      etfOff = true; msgs.push('ETF 종가는 data.go.kr에서 금융위원회_증권상품시세정보도 활용 신청해야 받아와요'); return null;
+    }
+  };
+  if (kr.length && dk) jobs.push(liveEach(kr, krGet, (s, q) => { live.kr[s] = q; }, '종가', msgs, missKr));
   else if (kr.length) msgs.push('설정 → 주식 시세에 공공데이터포털 키를 넣으면 국내 종목 종가를 받아와요');
   if (S.some(x => x.cur === 'USD' && !x.code)) msgs.push('종목코드가 빈 USD 종목은 현재가를 받지 않아요');
   await Promise.all(jobs);

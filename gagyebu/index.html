@@ -712,6 +712,7 @@
   <section class="page" id="stocks">
     <div class="head">
       <div><h1>주식</h1><p id="stSub"></p></div>
+      <div class="seg" id="stAcctSeg" style="display:none" aria-label="계좌"></div>
     </div>
     <div class="grid g-3" id="stKpis"></div>
     <div class="grid g-2 mt" id="stCharts">
@@ -850,8 +851,9 @@ const CACHE_KEY = 'gagyebu-dashboard-cache-v4';
 const LOCK_KEY = 'gagyebu-dashboard-lock-v1';
 const PREF_KEY = 'gagyebu-dashboard-prefs-v1';
 // 고칠 때마다 APP_VERSION을 올리고 CHANGES 맨 앞에 한 줄 추가해요. '새 버전 확인'이 이 값을 비교해요.
-const APP_VERSION = '1.16';
+const APP_VERSION = '1.17';
 const CHANGES = [
+  ['1.17', '2026-11-29', ['주식 탭에 계좌 필터 추가: 계좌를 고르면 그 계좌 종목만으로 평가금액·손익·수익률·비중·표를 보여 줘요 (계좌가 두 개 이상일 때 보여요)']],
   ['1.16', '2026-11-29', ['국내 ETF 종가도 받아와요: 주식 시세에서 못 찾은 종목코드는 공공데이터포털 증권상품시세정보(ETF)에서 찾아요 (data.go.kr에서 따로 활용 신청 필요)']],
   ['1.15', '2026-11-29', ['자산의 투자 항목을 주식 시세에 연동: 자산명이나 계좌별칭이 주식 시트의 계좌와 같으면 그 계좌 종목들의 평가금액으로 자산 합계·구성·목표에 반영해요', '주식 탭의 엑셀에 반영을 누르면 연동된 자산 잔액과 기준일도 함께 저장해요']],
   ['1.14', '2026-11-29', ['국내 종목 종가를 공공데이터포털(금융위원회_주식시세정보)에서 받아와요: 전 영업일 종가라서 엑셀에 더 최근 값이 있으면 엑셀 값을 써요 (설정 → 주식 시세에 키 필요)', '종목 추가·수정 창에서 현재가·환율·기준일 칸을 뺐어요 (자동으로 받아와요)']],
@@ -2007,10 +2009,19 @@ const stPct = v => v == null ? '-' : locked ? MASK : (v > 0 ? '+' : '') + v.toFi
 const stPrice = (v, cur) => v == null ? '-' : locked ? MASK : cur === 'KRW' ? Math.round(v).toLocaleString('ko-KR') + '원'
   : (cur === 'USD' ? '$' : cur + ' ') + v.toLocaleString('en-US', { maximumFractionDigits: 4 });
 const stQty = v => locked ? MASK : v.toLocaleString('ko-KR', { maximumFractionDigits: 6 });
+// 계좌 필터: 고른 계좌의 종목만으로 합계·비중·표를 그려요 (선택은 이 브라우저에 기억)
+const NO_ACCT = '(계좌 없음)';
+let stAcct = (prefs().stAcct) || '';
 function renderStocks() {
-  const S = stView(), has = !!(M && M.stocksSheet), ed = canEdit();
+  const ALL = stView(), has = !!(M && M.stocksSheet), ed = canEdit();
+  const accts = [...new Set(ALL.map(x => x.acct || NO_ACCT))];
+  if (stAcct && !accts.includes(stAcct)) stAcct = '';
+  const seg = $('#stAcctSeg');
+  seg.style.display = accts.length > 1 ? '' : 'none';
+  seg.innerHTML = ['', ...accts].map(v => `<button type="button" data-acct="${esc(v)}" class="${v === stAcct ? 'on' : ''}">${esc(v || '전체')}</button>`).join('');
+  const S = stAcct ? ALL.filter(x => (x.acct || NO_ACCT) === stAcct) : ALL;
   $('#stAdd').hidden = !(ed && has);
-  $('#stSave').hidden = !(ed && S.some(x => x.live || x.fxLive));
+  $('#stSave').hidden = !(ed && ALL.some(x => x.live || x.fxLive));
   paintLiveBtn();
   $('#stCharts').hidden = !S.length;
   if (!has) {
@@ -2025,7 +2036,7 @@ function renderStocks() {
   if (S.some(x => x.noFx)) warn.push(`환율이 비어 있는 외화 종목 ${S.filter(x => x.noFx).length}개는 합계에서 빠졌어요`);
   if (S.some(x => x.noPrice)) warn.push(`현재가가 빈 종목 ${S.filter(x => x.noPrice).length}개는 평균단가로 계산했어요`);
   $('#stSub').innerHTML = S.length
-    ? `주식 시트 기준 · ${S.length}종목${d1 ? ` · 현재가 기준일 <b>${d0 && d0 !== d1 ? d0 + ' ~ ' : ''}${d1}</b>` : ''}${liveLine()}${warn.length ? `<br><span style="color:var(--red)">${warn.join(' · ')}</span>` : ''}`
+    ? `${stAcct ? `<b>${esc(stAcct)}</b> 계좌만 · ` : '주식 시트 기준 · '}${S.length}종목${d1 ? ` · 현재가 기준일 <b>${d0 && d0 !== d1 ? d0 + ' ~ ' : ''}${d1}</b>` : ''}${liveLine()}${warn.length ? `<br><span style="color:var(--red)">${warn.join(' · ')}</span>` : ''}`
     : `주식 시트에 보유 종목이 없어요. ${ed ? '+ 종목 추가로 넣어 보세요.' : '엑셀 주식 시트에 적거나, 설정에서 Microsoft에 연결하면 여기서 추가할 수 있어요.'}`;
   const top = [...ok].sort((a, b) => b.val - a.val)[0];
   $('#stKpis').innerHTML =
@@ -2194,6 +2205,12 @@ async function liveFetch(force) {
   if (on && ['stocks', 'overview', 'assets'].includes(on.id)) countUp(on);
 }
 $('#stLive').onclick = () => liveFetch(true);
+$('#stAcctSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  stAcct = b.dataset.acct || '';
+  store.set(PREF_KEY, Object.assign(prefs(), { stAcct }));
+  renderStocks(); enter($('#stocks'), true);
+});
 $('#stSave').onclick = () => excelDo('시세', async () => {
   for (const x of stView().filter(y => y.live || y.fxLive)) {
     const ch = {};

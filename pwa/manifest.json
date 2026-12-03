@@ -1,7 +1,7 @@
 {
-  "name": "경선식 토익영단어 30일 완성",
-  "short_name": "경선식 영단어",
-  "description": "경선식 토익영단어 2026 개정판 2,190단어 아침 암기 + 저녁 테스트 오프라인 웹앱",
+  "name": "토익 영단어 마스터 (경선식 + ETS Vol.5)",
+  "short_name": "토익 영단어",
+  "description": "경선식 토익영단어 2,190 + ETS TOEIC Vol.5 LC 800 + RC 800 총 3,790단어 오프라인 학습·테스트 PWA",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

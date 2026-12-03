@@ -851,8 +851,9 @@ const CACHE_KEY = 'gagyebu-dashboard-cache-v4';
 const LOCK_KEY = 'gagyebu-dashboard-lock-v1';
 const PREF_KEY = 'gagyebu-dashboard-prefs-v1';
 // 고칠 때마다 APP_VERSION을 올리고 CHANGES 맨 앞에 한 줄 추가해요. '새 버전 확인'이 이 값을 비교해요.
-const APP_VERSION = '1.18';
+const APP_VERSION = '1.19';
 const CHANGES = [
+  ['1.19', '2026-12-04', ['예산과 고정비 연동: 고정비에 대분류가 같은 정액고정비·변동예산 항목이 있으면 그 대분류 예산은 사용 중인 항목 금액의 합계로 정해져요 (목적자금·저축/투자·이체예산은 빼요)', '로그인돼 있으면 엑셀 예산 칸도 그 합계로 맞춰 저장해요', '연동된 예산은 수정 창에서 금액 칸을 빼고 고정비에서 고치도록 안내해요']],
   ['1.18', '2026-12-01', ['매달 1일이 되면 그 달 거래가 아직 없어도 개요·지출이 새 달로 넘어가요 (지난달은 마감된 달로 보여요)', '달을 빠르게 바꿀 때 이전 달 숫자가 남아 보이던 문제 고침', '지난달에 저장된 화면 데이터로 열거나, 앱을 켜 둔 채 달이 바뀌어도 이번 달 기준으로 다시 그려요']],
   ['1.17', '2026-11-29', ['주식 탭에 계좌 필터 추가: 계좌를 고르면 그 계좌 종목만으로 평가금액·손익·수익률·비중·표를 보여 줘요 (계좌가 두 개 이상일 때 보여요)']],
   ['1.16', '2026-11-29', ['국내 ETF 종가도 받아와요: 주식 시세에서 못 찾은 종목코드는 공공데이터포털 증권상품시세정보(ETF)에서 찾아요 (data.go.kr에서 따로 활용 신청 필요)']],
@@ -1085,6 +1086,13 @@ function buildModelV1(wb, fileName) {
   const hc = findHeader(gc, ['비용 성격', '대분류', '항목', '월 계획액', '납부일', '상태']);
   const fixed = hc ? rowsAfter(gc, hc, '항목', true).map(o => ({ id: txt(o['항목']), kind: txt(o['비용 성격']), cat: txt(o['대분류']), name: txt(o['항목']),
     amt: num(o['월 계획액']) || 0, day: num(o['납부일']), status: txt(o['상태']) })) : [];
+  // 예산 ↔ 고정비 연동: 고정비에 대분류가 같은 정액고정비·변동예산 항목이 있으면, 그 대분류 예산은 '사용' 항목 월 금액의 합계예요
+  budget.forEach(b => {
+    const all = fixed.filter(f => f.cat === b.cat && BUD_LINK_KINDS.includes(f.kind));
+    if (!all.length) return;
+    const on = all.filter(f => f.status === '사용');
+    b.sheetAmt = b.amt; b.amt = on.reduce((t, f) => t + f.amt, 0); b.linked = on.map(f => f.name);
+  });
 
   const ge = grid(wb.Sheets['비상금']);
   const he = findHeader(ge, ['날짜', '구분', '금액(원)', '사유']);
@@ -2965,20 +2973,35 @@ $('#spList').addEventListener('click', e => {
 });
 
 // 설정: 예산
+const BUD_LINK_KINDS = ['정액고정비', '변동예산'];
+// 고정비 합계와 엑셀 예산 칸이 다르면 엑셀 예산 칸을 맞춰요 (로그인돼 있을 때, 화면을 그릴 때마다 확인)
+let budSyncing = false;
+async function budgetSync() {
+  if (budSyncing || !M || M.form !== 'v1' || !canEdit() || locked) return;
+  const diff = M.budget.filter(b => b.linked && b.amt !== b.sheetAmt);
+  if (!diff.length) return;
+  budSyncing = true;
+  try {
+    for (const b of diff) { await tblUpdate('tblBudget', { '대분류': b.cat }, { '월 예산(원)': b.amt }); b.sheetAmt = b.amt; }
+    notify(`예산을 고정비 합계에 맞춰 엑셀에 저장했어요: ${diff.map(b => `${b.cat} ${won(b.amt)}`).join(', ')}`);
+  } catch (e) { notify('예산을 고정비 합계에 맞추지 못했어요: ' + e.message, 'err'); }
+  finally { budSyncing = false; }
+}
 function renderBudgetAdmin() {
   const ed = canEdit(), S = budStart();
   $('#budRowState').textContent = M ? `월 ${won(sum(M.budget, b => b.amt))} · ${M.budget.length}개 대분류 · ${S}일 시작` : '파일을 열면 보여요';
-  $('#budInfo').textContent = !M ? '' : ed ? '누르면 고칠 수 있어요. 바꾼 내용은 엑셀 예산 시트에 저장돼요.' : M.form === 'v1' ? 'Microsoft 연결로 로그인하면 여기서 고칠 수 있어요.' : '새 양식(.xlsx)에서만 여기서 고칠 수 있어요.';
+  $('#budInfo').textContent = !M ? '' : ed ? '누르면 고칠 수 있어요. 바꾼 내용은 엑셀 예산 시트에 저장돼요. 고정비에 같은 대분류(정액고정비·변동예산)가 있는 예산은 고정비 합계로 정해져요.' : M.form === 'v1' ? 'Microsoft 연결로 로그인하면 여기서 고칠 수 있어요.' : '새 양식(.xlsx)에서만 여기서 고칠 수 있어요.';
   $('#budStartInfo').textContent = S === 1 ? '매달 1일부터 말일까지를 한 달 예산으로 봐요' : `매달 ${S}일부터 다음 달 ${S - 1}일까지를 한 달 예산으로 봐요`;
   $('#budStartBtn').hidden = !M;
-  $('#budList').innerHTML = !M ? '' : M.budget.map(b => `<div class="admin-row"><div class="grow">${esc(b.cat)}<small>${esc(b.nw || '-')}${b.desc ? ' · ' + esc(b.desc) : ''}</small></div><b>${won(b.amt)}</b>${ed ? `<button type="button" class="btn sm" data-bud="${esc(b.cat)}">수정</button>` : ''}</div>`).join('');
+  $('#budList').innerHTML = !M ? '' : M.budget.map(b => `<div class="admin-row"><div class="grow">${esc(b.cat)}<small>${esc(b.nw || '-')}${b.linked ? ` · 고정비 합계 (${b.linked.length ? b.linked.map(esc).join('·') : '사용 중인 항목 없음'})` : b.desc ? ' · ' + esc(b.desc) : ''}</small></div><b>${won(b.amt)}</b>${ed ? `<button type="button" class="btn sm" data-bud="${esc(b.cat)}">수정</button>` : ''}</div>`).join('');
   $('#budAdd').hidden = !ed;
 }
 const budFields = b => [{ key: '대분류', label: '대분류', value: b ? b.cat : '', required: true, ph: '예: 교육' }, { key: '월 예산(원)', label: '월 예산(원)', type: 'number', value: b ? b.amt : '', required: true },
   { key: '설명', label: '설명 (선택)', value: b ? b.desc : '', ph: '예: 학원, 책' }, { key: '기본 성격', label: '기본 성격', options: ['Needs', 'Wants'], value: b ? b.nw || 'Needs' : 'Needs' }];
 $('#budList').addEventListener('click', e => {
   const b = M.budget.find(x => x.cat === (e.target.closest('[data-bud]') || {}).dataset?.bud); if (!b) return;
-  openForm({ title: `예산 · ${b.cat}`, note: '대분류 이름을 바꾸면 예전 지출은 예전 이름 그대로 남아요.', fields: budFields(b),
+  openForm({ title: `예산 · ${b.cat}`, note: b.linked ? '이 대분류의 월 예산은 고정비 합계로 정해져요. 금액은 설정 → 고정비에서 고쳐 주세요. 대분류 이름을 바꾸면 연동이 끊겨요.' : '대분류 이름을 바꾸면 예전 지출은 예전 이름 그대로 남아요.',
+    fields: b.linked ? budFields(b).filter(f => f.key !== '월 예산(원)') : budFields(b),
     check: v => v['대분류'] !== b.cat && M.budget.some(x => x.cat === v['대분류']) ? '같은 대분류가 이미 있어요.' : '',
     save: v => tblUpdate('tblBudget', { '대분류': b.cat }, v),
     danger: { label: '이 대분류 지우기', confirm: `'${b.cat}' 대분류를 예산에서 지울까요? 예전 지출 기록은 남아요.`, run: () => tblDelete('tblBudget', { '대분류': b.cat }) } });
@@ -3018,7 +3041,7 @@ function renderFixedAdmin() {
   const ed = canEdit(), fx = M ? M.fixed : [];
   const on = fx.filter(f => f.status === '사용');
   $('#fixRowState').textContent = M ? `사용 ${on.length}개 · 월 ${won(sum(on, f => f.amt))}` : '파일을 열면 보여요';
-  $('#fixInfo').textContent = !M ? '' : ed ? '사용/중단을 눌러 바로 바꾸거나, 수정에서 금액·납부일을 고쳐요. 엑셀 고정비 시트에 저장돼요.' : M.form === 'v1' ? 'Microsoft 연결로 로그인하면 여기서 고칠 수 있어요.' : '새 양식(.xlsx)에서만 여기서 고칠 수 있어요.';
+  $('#fixInfo').textContent = !M ? '' : ed ? '사용/중단을 눌러 바로 바꾸거나, 수정에서 금액·납부일을 고쳐요. 엑셀 고정비 시트에 저장되고, 정액고정비·변동예산은 같은 대분류의 예산에도 합계로 반영돼요.' : M.form === 'v1' ? 'Microsoft 연결로 로그인하면 여기서 고칠 수 있어요.' : '새 양식(.xlsx)에서만 여기서 고칠 수 있어요.';
   $('#fixList').innerHTML = fx.map(f => `<div class="admin-row"><div class="grow ${f.status === '사용' ? '' : 'off'}">${esc(f.name)}<small>${esc(f.kind)} · ${esc(f.cat)}${f.day ? ` · ${f.day}일` : ''}</small></div><b class="${f.status === '사용' ? '' : 'off'}">${won(f.amt)}</b>${ed
     ? `<button type="button" class="btn sm" data-fx-toggle="${esc(f.name)}">${f.status === '사용' ? '사용 중' : '중단됨'}</button><button type="button" class="btn sm" data-fx="${esc(f.name)}">수정</button>`
     : `<span class="sub" style="margin:0">${esc(f.status)}</span>`}</div>`).join('');
@@ -3153,6 +3176,7 @@ function render(model) {
   renderOverview(); renderSpend(); renderAssets(); renderStocks(); renderSettings();
   enter(syncPages());
   liveFetch(); // 열거나 새로 읽을 때마다 (15초 안에 다시 그리면 건너뜀)
+  budgetSync(); // 고정비 합계와 엑셀 예산 칸이 다르면 맞춤
 }
 
 /* ── 페이지 전환 (샘플과 같은 움직임) ── */

@@ -31,18 +31,43 @@ let current = library.planners.find(planner => planner.id === library.active);
 let data = current.entries;
 
 function persist() {
-  if (localStorage.getItem(libraryKey) !== snapshot) {
-    alert('다른 창에서 플래너를 변경했어요. 최신 내용을 다시 열어요.');
-    location.reload();
-    throw new Error('Planner changed in another window');
+  AstraModel.identify(library.planners);
+  const previous = snapshot && JSON.parse(snapshot);
+  const stored = localStorage.getItem(libraryKey);
+  if (stored && stored !== snapshot) {
+    const incoming = JSON.parse(stored);
+    library.planners = AstraModel.mergePlanners(AstraModel.identify(previous?.planners || []),
+      library.planners, AstraModel.identify(incoming.planners));
+    current = library.planners.find(p => p.id === library.active) || library.planners[0];
+    data = current.entries;
+    library.pristine = [];
   }
+  library.pristine = (library.pristine || []).filter(id => {
+    const old = previous?.planners.find(p => p.id === id);
+    return !old || AstraModel.equal(old, library.planners.find(p => p.id === id));
+  });
   const next = JSON.stringify(library);
   localStorage.setItem(libraryKey, next);
   snapshot = next;
+  window.dispatchEvent(new Event('astra-changed'));
 }
+if (!snapshot && !localStorage.getItem('astra-plan-v1') && !localStorage.getItem('astra-study-v1')) library.pristine = ['original'];
 if (!library.planners.some(planner => planner.id === toeicPlannerId)) {
   library.planners.push(createToeicPlanner());
-  persist();
+  (library.pristine ||= []).push(toeicPlannerId);
+}
+AstraModel.identify(library.planners);
+if (snapshot !== JSON.stringify(library)) persist();
+
+function displaySyncedLibrary(raw) {
+  if (!raw || raw === snapshot) return;
+  const next = JSON.parse(raw);
+  Object.assign(library, next);
+  snapshot = raw;
+  current = library.planners.find(p => p.id === library.active) || library.planners[0];
+  data = current.entries;
+  renderOutline();
+  render();
 }
 
 function dayDistance(first, next) {

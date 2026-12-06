@@ -25,3 +25,15 @@
 .review-page article th,.review-page article td { padding:8px 10px; border:1px solid #dbdce6; text-align:start; min-width:5em; }
 .review-page article th { background:#f2f1f9; }
 @media(max-width:540px){.review-toolbar button{width:100%}.review-page main{padding:0 14px}.review-page article ul,.review-page article ol{padding-left:1.5em}}
+.workspace-tabs .sync-open { margin-left:auto; align-self:center; border:1px solid #d6d4eb; border-radius:8px; background:#f6f5fc; color:#49448c; font:600 14px system-ui,sans-serif; padding:6px 12px; cursor:pointer; }
+.sync-dialog { box-sizing:border-box; width:min(460px,94vw); max-height:90dvh; overflow:auto; border:0; border-radius:16px; padding:22px; font:16px/1.5 system-ui,sans-serif; color:#20263c; }
+.sync-dialog::backdrop { background:#22253c70; }
+.sync-dialog [hidden] { display:none !important; }
+.sync-dialog form,.sync-dialog label { display:grid; gap:5px; }
+.sync-dialog form { gap:12px; }
+.sync-dialog label:has(input[type=checkbox]) { display:block; }
+.sync-dialog input:not([type=checkbox]) { width:100%; box-sizing:border-box; padding:8px; border:1px solid #d2d3df; border-radius:8px; font:inherit; }
+.sync-dialog button { padding:8px 13px; border:0; border-radius:8px; cursor:pointer; font:inherit; }
+.sync-dialog .sync-primary { background:#5955bb; color:white; }
+.sync-dialog .sync-actions { display:flex; justify-content:flex-end; gap:7px; flex-wrap:wrap; }
+.sync-dialog small,.sync-dialog .sync-status { color:#545a70; }

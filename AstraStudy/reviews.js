@@ -6,37 +6,8 @@ const upload = document.querySelector('#import');
 const statusLine = document.querySelector('#status');
 const reader = document.querySelector('#reader');
 const selectionKey = 'astra-review-selection';
-let database;
 let reports = [];
 
-function openArchive() {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open('astra-study-reviews', 1);
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore('reports', {keyPath: 'id', autoIncrement: true});
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-function readArchive() {
-  return new Promise((resolve, reject) => {
-    const request = database.transaction('reports').objectStore('reports').getAll();
-    request.onsuccess = () => resolve(request.result.reverse());
-    request.onerror = () => reject(request.error);
-  });
-}
-
-function storeReports(batch) {
-  return new Promise((resolve, reject) => {
-    const transaction = database.transaction('reports', 'readwrite');
-    const store = transaction.objectStore('reports');
-    for (const report of batch) store.add(report);
-    transaction.oncomplete = resolve;
-    transaction.onabort = () => reject(transaction.error);
-  });
-}
 
 // Copy only reading elements from an inert template. Imported markup cannot
 // attach handlers, embed resources, or create active controls in the planner.
@@ -107,6 +78,11 @@ async function refreshArchive(preferred) {
   showReport();
 }
 picker.onchange = () => { statusLine.textContent = ''; showReport(); };
+window.addEventListener('storage', event => {
+  if (event.key === 'astra-reviews-updated') refreshArchive(picker.value).catch(() => {
+    statusLine.textContent = '다른 창에서 저장한 점검을 보려면 새로고침해 주세요.';
+  });
+});
 upload.onclick = () => files.click();
 files.onchange = async () => {
   const selected = Array.from(files.files);
@@ -120,6 +96,7 @@ files.onchange = async () => {
   try {
     const batch = await Promise.all(supported.map(async file => ({name:file.name, body:await file.text()})));
     await storeReports(batch);
+    window.dispatchEvent(new Event('astra-changed'));
     await refreshArchive();
     statusLine.textContent = batch.length + '개 저장했어요.' + (skipped ? ' 다른 형식 ' + skipped + '개는 건너뛰었어요.' : '');
   } catch {
@@ -129,7 +106,7 @@ files.onchange = async () => {
 
 (async () => {
   try {
-    database = await openArchive();
+    await archiveReady;
     let selected;
     try { selected = localStorage.getItem(selectionKey); } catch { /* Show latest. */ }
     await refreshArchive(selected);

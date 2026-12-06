@@ -9,7 +9,10 @@
   <link rel="stylesheet" href="reviews.css">
   <title>학습 점검 · Astra</title>
   <script defer src="vendor/marked.umd.js"></script>
+  <script defer src="sync-model.js"></script>
+  <script defer src="archive.js"></script>
   <script defer src="reviews.js"></script>
+  <script defer src="sync.js"></script>
 </head>
 <body class="review-page">
 <header><img src="icon.svg" alt=""><b>Astra</b><span>학습 캘린더</span></header>
@@ -18,7 +21,7 @@
 </nav>
 <main>
   <h1>학습 점검</h1>
-  <p class="hint">점검받은 Markdown 파일을 올리면 이 브라우저에 저장돼요.</p>
+  <p class="hint">점검 파일은 이 브라우저에 저장돼요. 기기를 연결하면 PC와 휴대폰에서 함께 볼 수 있어요.</p>
   <div class="review-toolbar">
     <button id="import" type="button" disabled>＋ 점검 파일 올리기</button>
     <input hidden type="file" id="files" multiple accept=".md,.markdown,text/markdown">

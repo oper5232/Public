@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#29284d">
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="reviews.css">
+  <title>학습 점검 · Astra</title>
+  <script defer src="vendor/marked.umd.js"></script>
+  <script defer src="reviews.js"></script>
+</head>
+<body class="review-page">
+<header><img src="icon.svg" alt=""><b>Astra</b><span>학습 캘린더</span></header>
+<nav class="workspace-tabs" aria-label="학습 메뉴">
+  <a href="index.html">학습 계획</a><a href="reviews.html" aria-current="page">학습 점검</a>
+</nav>
+<main>
+  <h1>학습 점검</h1>
+  <p class="hint">점검받은 Markdown 파일을 올리면 이 브라우저에 저장돼요.</p>
+  <div class="review-toolbar">
+    <button id="import" type="button" disabled>＋ 점검 파일 올리기</button>
+    <input hidden type="file" id="files" multiple accept=".md,.markdown,text/markdown">
+    <label for="reports">저장한 점검</label><select id="reports" disabled><option>파일 없음</option></select>
+  </div>
+  <p id="status" role="status"></p>
+  <article id="reader" aria-label="점검 내용"><p>읽을 .md 파일을 선택해 주세요.</p></article>
+</main>
+</body></html>

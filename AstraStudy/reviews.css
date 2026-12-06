@@ -1,0 +1,27 @@
+.workspace-tabs { display:flex; gap:20px; margin:0; padding:0 max(5vw,20px); background:white; border-bottom:1px solid #dde0ea; }
+.workspace-tabs a { display:inline-block; padding:12px 2px 10px; color:#555a70; text-decoration:none; font:600 15px/1.5 system-ui,sans-serif; border-bottom:3px solid transparent; }
+.workspace-tabs a[aria-current] { color:#514ba9; border-color:currentColor; }
+.review-page { margin:0; color:#20263c; background:#f5f6fa; font:16px/1.6 system-ui,sans-serif; }
+.review-page * { box-sizing:border-box; }
+.review-page header { height:72px; display:flex; align-items:center; gap:10px; padding:0 max(5vw,20px); background:white; border-bottom:1px solid #dde0ea; }
+.review-page header img { width:38px; border-radius:10px; }
+.review-page header b { font:bold 30px Georgia,serif; color:#39348a; }
+.review-page header span,.review-page .hint { color:#60667d; }
+.review-page main { max-width:1050px; margin:32px auto; padding:0 20px; }
+.review-page h1 { margin:0; line-height:1.3; }
+.review-page .hint { margin:8px 0 20px; }
+.review-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.review-toolbar button,.review-toolbar select { font:inherit; padding:8px 12px; border-radius:8px; max-width:100%; }
+.review-toolbar button { background:#5955bb; color:white; border:0; cursor:pointer; }
+.review-toolbar select { min-width:0; border:1px solid #d2d3df; background:white; flex:1; }
+.review-page article { background:white; border:1px solid #e2e3ec; border-radius:16px; padding:clamp(16px,4vw,44px); overflow-wrap:anywhere; }
+.review-page article > :first-child { margin-top:0; }
+.review-page article h2 { border-bottom:1px solid #dddfea; padding-bottom:.35em; margin-top:1.7em; }
+.review-page article li { margin:.25em 0; }
+.review-page article blockquote { margin:1em 0; padding:.2em 1em; border-left:3px solid #7973bd; background:#f6f5fc; }
+.review-page article pre,.review-page .table-scroll { overflow-x:auto; }
+.review-page article code { background:#f0eff6; border-radius:4px; padding:1px 4px; }
+.review-page article table { width:100%; border-collapse:collapse; font-size:.94em; }
+.review-page article th,.review-page article td { padding:8px 10px; border:1px solid #dbdce6; text-align:start; min-width:5em; }
+.review-page article th { background:#f2f1f9; }
+@media(max-width:540px){.review-toolbar button{width:100%}.review-page main{padding:0 14px}.review-page article ul,.review-page article ol{padding-left:1.5em}}

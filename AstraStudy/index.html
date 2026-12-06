@@ -1,0 +1,74 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials"><meta name="theme-color" content="#29284d"><title>Astra · 학습 캘린더</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6fa;color:#20263c;font:16px/1.5 system-ui,sans-serif}header{height:72px;background:white;border-bottom:1px solid #dde0ea;display:flex;align-items:center;gap:18px;padding:0 max(5vw,20px)}header b{font: bold 30px Georgia;color:#39348a}header span,small{color:#60667d}main{max-width:1100px;margin:36px auto;padding:0 20px}.hero{position:relative;overflow:hidden;background:#26274e;color:white;border-radius:20px;padding:30px 36px}.hero:after{content:'✧';color:#bcb7ff;position:absolute;right:7%;top:-48px;font:175px Georgia;transform:rotate(10deg);border:1px solid #75769c;border-radius:50%;padding:0 42px;pointer-events:none}.hero>*{position:relative;z-index:1}.hero small{color:#c5c5e6}h1{margin:6px 0 0;font-size:32px}nav{display:flex;gap:6px;margin:24px 0}button,input{font:inherit}button{cursor:pointer;border:0;background:#ececf5;color:#46435e;border-radius:9px;padding:8px 14px}nav button.active,.primary{background:#5955bb;color:white}article{background:white;border:1px solid #e2e3ec;border-radius:16px;padding:23px}h2{font-size:19px;margin:0}section{display:grid;grid-template-columns:1.7fr 1fr;gap:18px}.stack{display:grid;gap:18px;align-content:start}.head,.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.row{border-top:1px solid #ececf3;padding:13px 0}.row label{flex:1;overflow-wrap:anywhere}.row input{accent-color:#5955bb}.row button{font-size:14px}form{margin:16px 0;display:flex;flex-wrap:wrap;gap:8px}input:not([type=checkbox]){padding:9px;border:1px solid #d2d3df;border-radius:8px;min-width:0}input[type=text]{flex:1 1 150px}.grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:3px;margin-top:14px}.grid button{background:none;padding:7px 0}.grid .sel{background:#5955bb;color:white}.grid .marked{text-decoration:underline;text-underline-offset:4px}.metric{font-size:36px;color:#5550ae}progress{width:100%;accent-color:#615ac6}.empty{color:#646a7c;padding:16px 0}.done{text-decoration:line-through;color:#787b88}@media(max-width:740px){section{grid-template-columns:1fr}main{margin-top:18px}.hero:after{right:-65px;opacity:.5}nav button{flex:1;padding:8px}article{padding:18px}}
+header img{width:38px;border-radius:10px}header{gap:10px}.splash{position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;background:#29284d;color:white;animation:exit .26s .48s forwards;pointer-events:none}.splash strong{font:42px Georgia}.splash img{width:90px}.splash small{color:#ccc8df}@keyframes exit{to{opacity:0;visibility:hidden}}@media(prefers-reduced-motion:reduce){.splash{animation:none;display:none}}.row label{display:block}.row label small{display:block;margin-left:24px}.plan{margin:18px 0}.plan summary{cursor:pointer;font-weight:650}.plan>summary{font-size:19px}.plan details{border-top:1px solid #e2e3ec;padding:12px 0}.plan p{margin:8px 0}.plan form{align-items:end}.plan label{display:grid;gap:3px}.plan label:has(input[type=checkbox]){display:block}.plan input[type=text]{flex:auto;width:8em}
+dialog{border:0;border-radius:18px;padding:24px;width:min(440px,92vw);color:inherit}dialog::backdrop{background:#22253c70}#entry,#entry label{display:grid;gap:6px}#entry{gap:16px;margin-bottom:0}#entry input{width:100%}#entry fieldset{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:1px solid #d2d3df;border-radius:8px;min-width:0}#entry fieldset label{min-width:0}.actions{display:flex;justify-content:flex-end;gap:8px}
+#entry-period[hidden]{display:none}.segments{display:flex;background:#ececf5;border-radius:10px;padding:4px}.segments label{flex:1;position:relative;cursor:pointer}.segments input{position:absolute;opacity:0}.segments span{text-align:center;padding:7px;border-radius:7px}.segments input:checked+span{background:#5955bb;color:white}.segments input:focus-visible+span{outline:2px solid #242343;outline-offset:1px}#logs .row>span{flex:1;overflow-wrap:anywhere}#logs small{display:block}</style><link rel="stylesheet" href="editor.css"><div class="splash" aria-hidden="true"><img src="icon.svg" alt=""><strong>Astra</strong><small>학습 캘린더</small></div><header><img src="icon.svg" alt=""><b>Astra</b><span>학습 캘린더</span><button id="new-task" class="primary" style="margin-left:auto">＋ 할 일 추가</button></header>
+<link rel="stylesheet" href="reviews.css">
+<div class="workspace-tabs" role="navigation" aria-label="학습 메뉴">
+  <a href="index.html" aria-current="page">학습 계획</a><a href="reviews.html">학습 점검</a>
+</div>
+<dialog id="composer" aria-labelledby="composer-title"><h2 id="composer-title">할 일 추가</h2>
+<form id="entry"><div class="segments" role="radiogroup" aria-label="기록 종류"><label><input type="radio" name="kind" value="task" checked><span>할 일</span></label><label><input type="radio" name="kind" value="log"><span>한 일</span></label></div><label id="entry-notes">상세 내용 (선택)<textarea name="objective" rows="3"></textarea></label>
+<label><span id="activity-label">할 일</span><input name="activity" type="text" required pattern=".*[^ ].*" placeholder="예: Part 5 오답 10문제 다시 풀기"></label>
+<fieldset id="entry-period"><legend>기간</legend><label>시작일<input name="first" type="date" required></label><label>종료일<input name="last" type="date" required></label></fieldset>
+<div class="actions"><button type="button" id="cancel">취소</button><button class="primary">추가</button></div></form></dialog><main><div class="hero"><small id="range"></small><h1 id="title"></h1></div><article class="plan">
+<div class="plan-bar"><label for="plan-picker">내 플래너</label><select id="plan-picker"></select><button id="new-plan">빈 플래너 만들기</button></div>
+<div class="head"><h2 id="plan-title"></h2><button id="edit-plan">계획 편집</button></div>
+<details><summary>계획 내용</summary><p class="notes" id="plan-notes"></p></details>
+<details id="outline"><summary>주차별 계획 <span id="week-count"></span></summary><div id="weeks"></div><button id="add-week">＋ 주차 추가</button></details>
+</article>
+<dialog id="plan-dialog" aria-labelledby="plan-dialog-title"><h2 id="plan-dialog-title"></h2><form id="plan-form" class="editor-form">
+<label>제목<input name="heading" required type="text"></label>
+<label>시작일<input name="first" required type="date"></label><small id="date-hint"></small>
+<label id="week-days" hidden>학습 일수<input name="days" type="number" min="1" max="7" value="7" required></label>
+<label>내용 (선택)<textarea name="notes" rows="7"></textarea></label>
+<div class="actions"><button type="button" id="cancel-plan">취소</button><button class="primary">저장</button></div>
+</form></dialog><nav aria-label="기간"></nav><section><div class="stack"><article><h2>학습 할 일</h2><form id="task"><input name="name" type="text" aria-label="할 일" placeholder="어떤 공부를 할까요?" required maxlength="160"><input name="date" type="date" aria-label="학습 날짜" required><button class="primary">추가</button></form><div id="list"></div></article><article><h2>학습 목표</h2><form id="goal"><input name="name" type="text" aria-label="목표" placeholder="이 기간에 달성할 목표" required maxlength="160"><button>목표 추가</button></form><div id="goals"></div></article></div><div class="stack"><article><h2>한 일 기록</h2><div id="logs"></div></article><article><h2>기간 성취도</h2><b class="metric" id="percent"></b><progress max="100" aria-label="할 일 완료율"></progress><small id="count"></small></article><article><div class="head"><button id="prev" aria-label="이전 달">‹</button><h2 id="month"></h2><button id="next" aria-label="다음 달">›</button></div><div class="grid" id="calendar"></div></article></div></section></main><script>
+const q=s=>document.querySelector(s),key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),offset=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n),today=offset(new Date(),0),labels=['오늘','내일','이번 주','한 달'];let mode=0,start=today,end=today,month=today;
+</script><script src="plans.js"></script><script src="toeic-587.js"></script><script src="planner-store.js"></script><script>
+function save(){persist();render()}
+function select(i,date,days=7){mode=i;start=date||offset(today,i===1?1:i===2?-(today.getDay()+6)%7:i===3?1-today.getDate():0);end=i===2||i===4?offset(start,days-1):i===3?new Date(start.getFullYear(),start.getMonth()+1,0):start;month=start;render()}
+function rowButton(text, action, name){
+  const button=document.createElement('button');
+  button.textContent=text;
+  button.setAttribute('aria-label',name+' '+text);
+  button.onclick=action;
+  return button;
+}
+function rows(host,items,empty){
+  host.replaceChildren();
+  if(!items.length){
+    const message=document.createElement('div');
+    message.className='empty'; message.textContent=empty; host.append(message);
+  }
+  for(const item of items){
+    const row=document.createElement('div'),label=document.createElement('label'),box=document.createElement('input');
+    row.className='row'; box.type='checkbox'; box.checked=item.done;
+    box.onchange=()=>{item.done=box.checked;save()};
+    label.append(box,' '+item.name);
+    if(item.detail){const note=document.createElement('small');note.textContent=item.detail;label.append(note)}
+    if(item.done)label.className='done';
+    const stamp=document.createElement('small');
+    if(item.type==='task')stamp.textContent=item.until&&item.until!==item.a?item.a+' ~ '+item.until:item.a.slice(5);
+    row.append(label,stamp,rowButton('수정',()=>openEntry(item),item.name),rowButton('삭제',()=>removeItem(item),item.name));
+    host.append(row);
+  }
+}
+function overlaps(item,first,last){return item.a <= last && (item.type === 'goal' ? item.b || item.a : item.until || item.a) >= first}
+function renderLogs(){
+  const host=q('#logs');
+  host.replaceChildren();
+  for(const item of data.filter(x=>x.type==='log').reverse()){
+    const row=document.createElement('div'), title=document.createElement('span'), del=document.createElement('button');
+    row.className='row';
+    title.textContent=item.name;
+    if(item.detail){const note=document.createElement('small');note.textContent=item.detail;title.append(note)}
+    del.textContent='삭제';
+    del.onclick=()=>removeItem(item);
+    row.append(title,rowButton('수정',()=>openEntry(item),item.name),del);
+    host.append(row);
+  }
+  if(!host.children.length){const empty=document.createElement('p');empty.className='empty';empty.textContent='아직 기록한 일이 없습니다.';host.append(empty)}
+}
+function render(){renderLogs();let a=key(start),b=key(end),all=data,tasks=all.filter(x=>x.type==='task'&&overlaps(x,a,b)).sort((x,y)=>x.a.localeCompare(y.a));q('#range').textContent=a+(a===b?'':' ~ '+b);q('#title').textContent=(mode<0?start.getDate()+'일':mode===4?'선택한 주':labels[mode])+' 학습 계획';q('nav').replaceChildren(...labels.map((l,i)=>{let btn=document.createElement('button');btn.textContent=l;if(i===mode)btn.className='active';btn.onclick=()=>select(i);return btn}));let date=q('#task').elements.date;date.min=a;date.max=b;if(date.value<a||date.value>b)date.value=a;rows(q('#list'),tasks,'등록된 할 일이 없습니다.');rows(q('#goals'),data.filter(x=>x.type==='goal'&&overlaps(x,a,b)),'설정한 목표가 없습니다.');let done=tasks.filter(x=>x.done).length,p=tasks.length?Math.round(done/tasks.length*100):0;q('#percent').textContent=p+'%';q('progress').value=p;q('#count').textContent='할 일 '+tasks.length+'개 중 '+done+'개 완료';let y=month.getFullYear(),m=month.getMonth();q('#month').textContent=y+'년 '+(m+1)+'월';let grid=q('#calendar');grid.replaceChildren();for(let l of '월화수목금토일'){let s=document.createElement('small');s.textContent=l;grid.append(s)}for(let j=0;j<(new Date(y,m,1).getDay()+6)%7;j++)grid.append(document.createElement('span'));for(let j=1;j<=new Date(y,m+1,0).getDate();j++){let d=new Date(y,m,j),k=key(d),btn=document.createElement('button');btn.textContent=j;btn.classList.toggle('sel',a<=k&&k<=b);btn.classList.toggle('marked',all.some(x=>overlaps(x,k,k)));btn.onclick=()=>select(k===key(today)?0:k===key(offset(today,1))?1:-1,d);grid.append(btn)}}
+for(let type of ['task','goal'])q('#'+type).onsubmit=e=>{e.preventDefault();let f=e.target,n=f.elements.name.value.trim();if(!n)return;data.push({type,name:n,a:type==='task'?f.elements.date.value:key(start),b:key(end),done:false});f.elements.name.value='';save()};for(let [id,n] of [['prev',-1],['next',1]])q('#'+id).onclick=()=>{month=new Date(month.getFullYear(),month.getMonth()+n,1);render()};</script><script src="editor.js"></script></html>

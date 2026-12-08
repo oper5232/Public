@@ -851,8 +851,9 @@ const CACHE_KEY = 'gagyebu-dashboard-cache-v4';
 const LOCK_KEY = 'gagyebu-dashboard-lock-v1';
 const PREF_KEY = 'gagyebu-dashboard-prefs-v1';
 // 고칠 때마다 APP_VERSION을 올리고 CHANGES 맨 앞에 한 줄 추가해요. '새 버전 확인'이 이 값을 비교해요.
-const APP_VERSION = '1.19';
+const APP_VERSION = '1.20';
 const CHANGES = [
+  ['1.20', '2026-12-08', ['지출 내역 표에서 지출 고치기: 줄마다 수정 버튼으로 날짜·대분류·내용·금액·Needs/Wants·메모를 고치면 엑셀 거래 시트에 저장되고, 예산 잔액·통계·고정비 납부 확인이 새 값으로 다시 계산돼요']],
   ['1.19', '2026-12-04', ['예산과 고정비 연동: 고정비에 대분류가 같은 정액고정비·변동예산 항목이 있으면 그 대분류 예산은 사용 중인 항목 금액의 합계로 정해져요 (목적자금·저축/투자·이체예산은 빼요)', '로그인돼 있으면 엑셀 예산 칸도 그 합계로 맞춰 저장해요', '연동된 예산은 수정 창에서 금액 칸을 빼고 고정비에서 고치도록 안내해요']],
   ['1.18', '2026-12-01', ['매달 1일이 되면 그 달 거래가 아직 없어도 개요·지출이 새 달로 넘어가요 (지난달은 마감된 달로 보여요)', '달을 빠르게 바꿀 때 이전 달 숫자가 남아 보이던 문제 고침', '지난달에 저장된 화면 데이터로 열거나, 앱을 켜 둔 채 달이 바뀌어도 이번 달 기준으로 다시 그려요']],
   ['1.17', '2026-11-29', ['주식 탭에 계좌 필터 추가: 계좌를 고르면 그 계좌 종목만으로 평가금액·손익·수익률·비중·표를 보여 줘요 (계좌가 두 개 이상일 때 보여요)']],
@@ -1921,7 +1922,7 @@ function renderSpendList() {
   $('#spList').innerHTML = `<tr><th>날짜</th><th>내용</th><th>분류</th><th>구분</th><th class="memo-col">메모</th><th class="n">금액</th>${ed ? '<th></th>' : ''}</tr>` +
     (rows.map(t => `<tr><td class="nowrap" style="color:var(--muted)">${mmdd(t.d)} ${'일월화수목금토'[t.wd]}</td><td>${esc(t.item)}${memoLine(t)}</td>
       <td style="color:var(--muted)">${esc(t.cat)}</td><td>${t.nw ? `<span class="tag ${t.nw === 'Wants' ? 'w' : ''}">${esc(t.nw)}</span>` : '<span style="color:var(--muted)">-</span>'}</td>${memoCell(t)}
-      <td class="n">${won(t.amt)}</td>${ed ? `<td class="n"><button type="button" class="icon-x" data-tx-del="${t.i}" title="엑셀에서 이 지출 지우기">✕</button></td>` : ''}</tr>`).join('') || `<tr><td colspan="${ed ? 7 : 6}" style="color:var(--muted)">${filtered ? '조건에 맞는 지출이 없어요' : '기록이 없어요'}</td></tr>`);
+      <td class="n">${won(t.amt)}</td>${ed ? `<td class="n nowrap"><button type="button" class="icon-x" data-tx-edit="${t.i}" title="이 지출 고치기">수정</button><button type="button" class="icon-x" data-tx-del="${t.i}" title="엑셀에서 이 지출 지우기">✕</button></td>` : ''}</tr>`).join('') || `<tr><td colspan="${ed ? 7 : 6}" style="color:var(--muted)">${filtered ? '조건에 맞는 지출이 없어요' : '기록이 없어요'}</td></tr>`);
   const btn = (p, label, dis, on) => `<button data-p="${p}" ${dis ? 'disabled' : ''} class="${on ? 'on' : ''}">${label}</button>`;
   $('#spPager').innerHTML = pages > 1 ? btn(spPage - 1, '‹ 이전', spPage === 1) +
     Array.from({ length: pages }, (_, i) => btn(i + 1, i + 1, false, i + 1 === spPage)).join('') + btn(spPage + 1, '다음 ›', spPage === pages) : '';
@@ -2964,12 +2965,39 @@ $('#dbLoans').addEventListener('click', e => {
     danger: { label: '이 할부 지우기', confirm: `'${l.name}' 할부를 엑셀 할부 표에서 지울까요?`, run: () => tblDelete('tblLoans', { '상품·내역': l.name }) } });
 });
 
+// 지출 목록의 수정: 엑셀 거래 표(tblTx)의 그 줄을 고쳐요. 저장 뒤 다시 읽어서 예산·통계·고정비 납부 확인이 새 값으로 계산돼요
+const txKey = t => ({ '날짜': t.d, '대분류': t.cat, '내용': t.item === '(내용 없음)' ? '' : t.item, '금액(원)': t.amt });
+const NW_NONE = '(구분 없음)';
+$('#spList').addEventListener('click', e => {
+  const b = e.target.closest('[data-tx-edit]'); if (!b) return;
+  const t = M.tx[+b.dataset.txEdit]; if (!t) return;
+  const cats = M.budget.map(x => x.cat).filter(Boolean);
+  if (t.cat && !cats.includes(t.cat)) cats.push(t.cat); // 예산에서 지운 예전 분류도 고를 수 있게
+  const orig = { '날짜': t.d, '대분류': t.cat, '내용': t.item === '(내용 없음)' ? '' : t.item, '금액(원)': t.amt, 'Needs/Wants': t.nw || '', '메모': t.memo || '' };
+  openForm({ title: `지출 고치기 · ${mmdd(t.d)} ${t.item}`, note: '고치면 엑셀 거래 시트의 이 줄이 바뀌고, 예산 잔액·분류별 지출·고정비 납부 확인이 새 값으로 다시 계산돼요.',
+    fields: [
+      { key: '날짜', label: '날짜', type: 'date', value: t.d, required: true },
+      { key: '대분류', label: '대분류', options: cats, value: t.cat },
+      { key: '내용', label: '내용', value: orig['내용'], required: true },
+      { key: '금액(원)', label: '금액(원)', type: 'number', value: t.amt, required: true },
+      { key: 'Needs/Wants', label: 'Needs/Wants', options: ['Needs', 'Wants', NW_NONE], value: t.nw || NW_NONE },
+      { key: '메모', label: '메모 (선택)', value: orig['메모'] }],
+    check: v => !/^\d{4}-\d{2}-\d{2}$/.test(v['날짜']) ? '날짜를 골라 주세요.' : !(v['금액(원)'] > 0) ? '금액을 0보다 크게 적어 주세요.' : !v['내용'] ? '내용을 적어 주세요.' : '',
+    save: v => {
+      if (v['Needs/Wants'] === NW_NONE) v['Needs/Wants'] = '';
+      const ch = {};
+      for (const [k, x] of Object.entries(v)) if (String(x) !== String(orig[k])) ch[k] = x; // 바뀐 칸만 보내요
+      if (!Object.keys(ch).length) return Promise.resolve();
+      return tblUpdate('tblTx', txKey(t), ch);
+    },
+    danger: { label: '이 지출 지우기', confirm: `${mmdd(t.d)} ${t.item} ${won(t.amt)}을 엑셀에서 지울까요?`, run: () => tblDelete('tblTx', txKey(t)) } });
+});
 // 지출 목록의 ✕
 $('#spList').addEventListener('click', e => {
   const b = e.target.closest('[data-tx-del]'); if (!b) return;
   const t = M.tx[+b.dataset.txDel]; if (!t) return;
   if (!confirm(`${mmdd(t.d)} ${t.item} ${won(t.amt)}을 엑셀에서 지울까요?`)) return;
-  excelDo('지출 삭제', () => tblDelete('tblTx', { '날짜': t.d, '대분류': t.cat, '내용': t.item === '(내용 없음)' ? '' : t.item, '금액(원)': t.amt }));
+  excelDo('지출 삭제', () => tblDelete('tblTx', txKey(t)));
 });
 
 // 설정: 예산

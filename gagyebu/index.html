@@ -404,7 +404,7 @@
     <p>숫자를 보려면 설정 탭에서 정한 암호를 입력해 주세요.</p>
     <input class="in" type="password" id="unlockPw" autocomplete="current-password" aria-label="암호">
     <div class="form-msg err" id="unlockMsg"></div>
-    <div class="btns-r"><button type="button" class="btn" data-close>취소</button><button class="btn primary">풀기</button></div>
+    <div class="btns-r"><button type="button" class="btn" id="unlockBio" hidden style="margin-right:auto">지문으로 풀기</button><button type="button" class="btn" data-close>취소</button><button class="btn primary">풀기</button></div>
   </form>
 </div>
 
@@ -754,6 +754,12 @@
             <div class="form-msg" id="pwMsg"></div>
             <div class="btns-l"><button class="btn primary" id="pwSave">암호 정하기</button><button type="button" class="btn" id="pwForgot">암호를 잊었어요</button></div>
           </form>
+          <div id="bioBox" hidden style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)">
+            <b>지문으로 잠금 해제</b>
+            <div class="sub" id="bioInfo" style="margin-top:4px"></div>
+            <div class="btns-l"><button type="button" class="btn primary" id="bioOn">지문 잠금 해제 켜기</button><button type="button" class="btn" id="bioOff">끄기</button></div>
+            <div class="form-msg" id="bioMsg"></div>
+          </div>
         </div>
       </div>
       <div class="set-item glass">
@@ -851,8 +857,9 @@ const CACHE_KEY = 'gagyebu-dashboard-cache-v4';
 const LOCK_KEY = 'gagyebu-dashboard-lock-v1';
 const PREF_KEY = 'gagyebu-dashboard-prefs-v1';
 // 고칠 때마다 APP_VERSION을 올리고 CHANGES 맨 앞에 한 줄 추가해요. '새 버전 확인'이 이 값을 비교해요.
-const APP_VERSION = '1.20';
+const APP_VERSION = '1.21';
 const CHANGES = [
+  ['1.21', '2026-12-09', ['지문으로 잠금 해제: 설정 → 화면 잠금 암호에서 켜면, 잠긴 화면에서 휴대폰에 설정한 지문(또는 기기 잠금)으로 풀어요 (기기마다 따로 켜고, 암호는 계속 쓸 수 있어요)']],
   ['1.20', '2026-12-08', ['지출 내역 표에서 지출 고치기: 줄마다 수정 버튼으로 날짜·대분류·내용·금액·Needs/Wants·메모를 고치면 엑셀 거래 시트에 저장되고, 예산 잔액·통계·고정비 납부 확인이 새 값으로 다시 계산돼요']],
   ['1.19', '2026-12-04', ['예산과 고정비 연동: 고정비에 대분류가 같은 정액고정비·변동예산 항목이 있으면 그 대분류 예산은 사용 중인 항목 금액의 합계로 정해져요 (목적자금·저축/투자·이체예산은 빼요)', '로그인돼 있으면 엑셀 예산 칸도 그 합계로 맞춰 저장해요', '연동된 예산은 수정 창에서 금액 칸을 빼고 고정비에서 고치도록 안내해요']],
   ['1.18', '2026-12-01', ['매달 1일이 되면 그 달 거래가 아직 없어도 개요·지출이 새 달로 넘어가요 (지난달은 마감된 달로 보여요)', '달을 빠르게 바꿀 때 이전 달 숫자가 남아 보이던 문제 고침', '지난달에 저장된 화면 데이터로 열거나, 앱을 켜 둔 채 달이 바뀌어도 이번 달 기준으로 다시 그려요']],
@@ -1362,8 +1369,68 @@ function openUnlock() {
   $('#unlockPw').value = '';
   $('#unlock').classList.add('on');
   gsap.fromTo('#unlock .box', { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: .35, ease: 'power3.out' });
-  setTimeout(() => $('#unlockPw').focus(), 30);
+  $('#unlockBio').hidden = !bioOn();
+  if (bioOn()) bioUnlock(); // 지문이 켜져 있으면 바로 물어보고, 취소하면 암호로 풀어요
+  else setTimeout(() => $('#unlockPw').focus(), 30);
 }
+/* ── 지문(기기 잠금)으로 풀기: WebAuthn 패스키. 지문 정보는 휴대폰 밖으로 나가지 않고, 이 앱은 '확인됨' 결과만 받아요.
+   잠금은 화면을 가리는 기능이라 서버 검증 없이 기기의 사용자 확인(UV) 결과로 풀어요. 암호는 항상 대신 쓸 수 있어요. ── */
+const BIO_KEY = 'gagyebu-bio-v1';
+const bioSupported = () => !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
+const bioOn = () => bioSupported() && !!store.get(BIO_KEY) && hasPw();
+const unb64url = s => unb64(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4));
+async function bioAvailable() {
+  if (!bioSupported()) return false;
+  try { return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch (e) { return false; }
+}
+const uvOk = cred => { const ad = new Uint8Array(cred.response.authenticatorData || []); return ad.length > 32 && (ad[32] & 0x04) !== 0; }; // UV 플래그
+let bioBusy = false;
+async function bioUnlock() {
+  if (bioBusy || !bioOn()) return;
+  bioBusy = true; $('#unlockMsg').textContent = '';
+  try {
+    const B = store.get(BIO_KEY);
+    const cred = await navigator.credentials.get({ publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)), timeout: 60000, userVerification: 'required',
+      allowCredentials: [{ type: 'public-key', id: unb64url(B.id), transports: ['internal'] }] } });
+    if (cred && b64url(new Uint8Array(cred.rawId)) === B.id && uvOk(cred)) { closeUnlock(); setLocked(false); return; }
+    $('#unlockMsg').textContent = '지문을 확인하지 못했어요. 암호로 풀어 주세요.';
+  } catch (e) {
+    // 취소(NotAllowedError)면 조용히 암호 칸으로
+    if (e && e.name !== 'NotAllowedError' && e.name !== 'AbortError') $('#unlockMsg').textContent = '지문을 쓸 수 없어요: ' + (e.message || e.name) + ' 암호로 풀어 주세요.';
+  } finally { bioBusy = false; setTimeout(() => $('#unlockPw').focus(), 30); }
+}
+$('#unlockBio').onclick = () => bioUnlock();
+function bioMsg(t, kind) { const m = $('#bioMsg'); m.textContent = t || ''; m.className = 'form-msg' + (kind ? ' ' + kind : ''); }
+async function renderBio() {
+  const box = $('#bioBox');
+  if (!(await bioAvailable())) { box.hidden = true; return; }
+  box.hidden = false;
+  const on = bioOn();
+  $('#bioInfo').textContent = !hasPw() ? '먼저 위에서 암호를 정해 주세요. 지문이 안 될 때는 암호로 풀어요.'
+    : on ? '켜져 있어요. 잠긴 화면에서 휴대폰에 설정한 지문(또는 기기 잠금)으로 풀 수 있어요. 이 기기에서만 적용돼요.'
+    : '휴대폰에 설정한 지문(또는 기기 잠금)으로 잠금을 풀어요. 기기마다 따로 켜야 하고, 암호는 계속 쓸 수 있어요.';
+  $('#bioOn').hidden = on || !hasPw(); $('#bioOff').hidden = !on;
+}
+$('#bioOn').onclick = async () => {
+  if (locked) return bioMsg('먼저 암호로 잠금을 푼 뒤에 켜 주세요.', 'err');
+  if (!hasPw()) return bioMsg('먼저 암호를 정해 주세요.', 'err');
+  bioMsg('휴대폰 화면의 안내에 따라 지문을 확인해 주세요…');
+  try {
+    const cred = await navigator.credentials.create({ publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)), timeout: 60000,
+      rp: { name: '가계부' }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name: '가계부 잠금', displayName: '가계부 잠금' },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+      attestation: 'none' } });
+    if (!cred) throw new Error('등록 결과가 없어요');
+    store.set(BIO_KEY, { id: b64url(new Uint8Array(cred.rawId)), at: new Date().toISOString() });
+    bioMsg('켰어요. 다음에 잠긴 화면에서 지문으로 풀 수 있어요.', 'ok'); renderBio(); renderSettings();
+  } catch (e) {
+    bioMsg(e && e.name === 'NotAllowedError' ? '취소했거나 시간이 지났어요. 다시 눌러 주세요.' : '켜지 못했어요: ' + (e.message || e.name), 'err');
+  }
+};
+$('#bioOff').onclick = () => { store.del(BIO_KEY); bioMsg('껐어요. 암호로만 풀어요.', 'ok'); renderBio(); renderSettings(); };
 const closeUnlock = () => $('#unlock').classList.remove('on');
 $('#lockBtn').onclick = () => {
   if (!locked) return setLocked(true);
@@ -2406,7 +2473,8 @@ $('#dbSub').addEventListener('click', e => {
 function pwMsg(t, kind) { const m = $('#pwMsg'); m.textContent = t || ''; m.className = 'form-msg' + (kind ? ' ' + kind : ''); }
 function renderSettings() {
   const has = hasPw();
-  $('#pwRowState').textContent = !canHash ? '이 브라우저에서는 쓸 수 없어요' : has ? '정해져 있어요 · 바꾸거나 초기화하기' : '아직 없어요 · 정하면 금액을 가릴 수 있어요';
+  $('#pwRowState').textContent = !canHash ? '이 브라우저에서는 쓸 수 없어요' : has ? `정해져 있어요${bioOn() ? ' · 지문 잠금 해제 켜짐' : ''} · 바꾸거나 초기화하기` : '아직 없어요 · 정하면 금액을 가릴 수 있어요';
+  renderBio();
   const al = prefs().autoLock;
   $('#autoRowState').textContent = al ? `${al}분 지나면 다시 잠가요` : '꺼져 있어요';
   $('#dataRowState').textContent = M ? `${M.fileName} 내용이 저장돼 있어요` : '저장된 데이터가 없어요';
@@ -3174,7 +3242,7 @@ $('#pwForm').onsubmit = async e => {
 $('#pwForgot').onclick = () => {
   if (!hasPw()) return pwMsg('아직 정한 암호가 없어요.');
   if (!confirm('암호를 지우면 이 브라우저에 저장해 둔 화면 데이터도 같이 지워요. 엑셀 파일은 그대로예요. 계속할까요?')) return;
-  store.del(LOCK_KEY); store.del(CACHE_KEY);
+  store.del(LOCK_KEY); store.del(CACHE_KEY); store.del(BIO_KEY);
   M = null; $('#srcName').textContent = '파일을 열어 주세요';
   setLocked(true); syncPages();
   pwMsg('암호와 저장된 화면 데이터를 지웠어요. 새 암호를 정한 뒤 파일을 다시 열어 주세요.', 'ok');

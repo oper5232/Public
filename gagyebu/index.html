@@ -857,8 +857,9 @@ const CACHE_KEY = 'gagyebu-dashboard-cache-v4';
 const LOCK_KEY = 'gagyebu-dashboard-lock-v1';
 const PREF_KEY = 'gagyebu-dashboard-prefs-v1';
 // 고칠 때마다 APP_VERSION을 올리고 CHANGES 맨 앞에 한 줄 추가해요. '새 버전 확인'이 이 값을 비교해요.
-const APP_VERSION = '1.22';
+const APP_VERSION = '1.23';
 const CHANGES = [
+  ['1.23', '2026-12-17', ['결제 알림으로 열면 입력 창 위에 받은 알림 문구를 그대로 보여 줘요 (금액·가맹점이 잘못 읽히면 이 문구를 보고 고치거나 알려 주세요)']],
   ['1.22', '2026-12-17', ['결제 알림으로 지출 기록: 주소 끝에 #add?text=알림문구 를 붙여 열면 금액·날짜·가맹점을 읽어 지출 입력 창을 미리 채워요 (MacroDroid 같은 자동화 앱과 연결, 저장은 직접 눌러요)', '같은 가맹점을 전에 기록했으면 그때 대분류를 골라 둬요', '잠겨 있으면 잠금을 푼 뒤에 열고, 로그인하느라 페이지가 다시 열려도 30분 안이면 이어서 열어요']],
   ['1.21', '2026-12-09', ['지문으로 잠금 해제: 설정 → 화면 잠금 암호에서 켜면, 잠긴 화면에서 휴대폰에 설정한 지문(또는 기기 잠금)으로 풀어요 (기기마다 따로 켜고, 암호는 계속 쓸 수 있어요)']],
   ['1.20', '2026-12-08', ['지출 내역 표에서 지출 고치기: 줄마다 수정 버튼으로 날짜·대분류·내용·금액·Needs/Wants·메모를 고치면 엑셀 거래 시트에 저장되고, 예산 잔액·통계·고정비 납부 확인이 새 값으로 다시 계산돼요']],
@@ -2917,6 +2918,7 @@ function runQuickAdd() {
   const prev = d.item && [...M.tx].filter(t => t.item === d.item && cats.includes(t.cat)).sort((a, b) => a.d < b.d ? 1 : -1)[0];
   const cat = d.cat && cats.includes(d.cat) ? d.cat : prev ? prev.cat : '';
   if (cat) { $('#enCat').value = cat; syncNW(); }
+  if (d.text) $('#entryNote').textContent = '받은 알림: ' + d.text.slice(0, 200);
   const miss = [!(d.amt > 0) && '금액', !d.item && '내용'].filter(Boolean);
   if (msSignedIn()) entryMsg(d.cancel ? '⚠ 취소 알림 같아요. 저장하지 말고 지출 탭에서 원래 지출을 지우거나 고쳐 주세요.'
     : '결제 알림에서 채웠어요. ' + (miss.length ? `${miss.join('·')}을 확인해 주세요. ` : '') + (cat ? '대분류를 확인하고 저장을 눌러 주세요.' : '대분류를 고르고 저장을 눌러 주세요.'), d.cancel ? 'err' : '');

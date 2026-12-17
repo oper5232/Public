@@ -857,8 +857,9 @@ const CACHE_KEY = 'gagyebu-dashboard-cache-v4';
 const LOCK_KEY = 'gagyebu-dashboard-lock-v1';
 const PREF_KEY = 'gagyebu-dashboard-prefs-v1';
 // 고칠 때마다 APP_VERSION을 올리고 CHANGES 맨 앞에 한 줄 추가해요. '새 버전 확인'이 이 값을 비교해요.
-const APP_VERSION = '1.21';
+const APP_VERSION = '1.22';
 const CHANGES = [
+  ['1.22', '2026-12-17', ['결제 알림으로 지출 기록: 주소 끝에 #add?text=알림문구 를 붙여 열면 금액·날짜·가맹점을 읽어 지출 입력 창을 미리 채워요 (MacroDroid 같은 자동화 앱과 연결, 저장은 직접 눌러요)', '같은 가맹점을 전에 기록했으면 그때 대분류를 골라 둬요', '잠겨 있으면 잠금을 푼 뒤에 열고, 로그인하느라 페이지가 다시 열려도 30분 안이면 이어서 열어요']],
   ['1.21', '2026-12-09', ['지문으로 잠금 해제: 설정 → 화면 잠금 암호에서 켜면, 잠긴 화면에서 휴대폰에 설정한 지문(또는 기기 잠금)으로 풀어요 (기기마다 따로 켜고, 암호는 계속 쓸 수 있어요)']],
   ['1.20', '2026-12-08', ['지출 내역 표에서 지출 고치기: 줄마다 수정 버튼으로 날짜·대분류·내용·금액·Needs/Wants·메모를 고치면 엑셀 거래 시트에 저장되고, 예산 잔액·통계·고정비 납부 확인이 새 값으로 다시 계산돼요']],
   ['1.19', '2026-12-04', ['예산과 고정비 연동: 고정비에 대분류가 같은 정액고정비·변동예산 항목이 있으면 그 대분류 예산은 사용 중인 항목 금액의 합계로 정해져요 (목적자금·저축/투자·이체예산은 빼요)', '로그인돼 있으면 엑셀 예산 칸도 그 합계로 맞춰 저장해요', '연동된 예산은 수정 창에서 금액 칸을 빼고 고정비에서 고치도록 안내해요']],
@@ -2860,6 +2861,69 @@ function openEntry(kind) {
 }
 const closeEntry = () => $('#entry').classList.remove('on');
 $('#addBtn').onclick = openEntry;
+
+/* ── 결제 알림 → 지출 입력: #add?text=알림문구  또는  #add?amt=12000&item=가맹점&date=2026-12-17&cat=식비&memo=…
+   # 뒤 값은 서버로 가지 않아요. 저장은 사용자가 직접 눌러요. ── */
+const QA_KEY = 'gagyebu-quickadd';
+function parsePayText(raw) {
+  const t = String(raw || '').replace(/\s+/g, ' ').trim(), out = { text: t };
+  // 금액: '원' 앞 숫자 중 누적·잔액·한도가 바로 앞에 없는 첫 번째
+  const re = /(\d{1,3}(?:,\d{3})+|\d+)\s*원/g; let m;
+  while ((m = re.exec(t))) { if (!/(누적|잔액|한도|포인트)\s*[:：]?\s*$/.test(t.slice(Math.max(0, m.index - 6), m.index))) { out.amt = +m[1].replace(/,/g, ''); break; } }
+  // 날짜: MM/DD 또는 MM.DD 또는 M월 D일 (올해, 앞으로의 날짜면 작년)
+  const d = t.match(/(?:^|[^\d])(\d{1,2})[\/.](\d{1,2})(?=\s|\d{1,2}:|[^\d]|$)/) || t.match(/(\d{1,2})월\s*(\d{1,2})일/);
+  if (d) {
+    const mo = +d[1], da = +d[2], now = new Date();
+    if (mo >= 1 && mo <= 12 && da >= 1 && da <= 31) {
+      let y = now.getFullYear(); const cand = new Date(y, mo - 1, da);
+      if (cand - now > 3 * 864e5) y--;
+      out.date = iso({ y, m: mo, d: da });
+    }
+  }
+  // 가맹점: 시각(13:20) 뒤에 오는 글자, 누적·잔액 앞까지
+  const g = t.match(/\d{1,2}:\d{2}(?::\d{2})?\s*(.+?)\s*(?:누적|잔액|사용가능|$)/);
+  if (g) { const name = g[1].replace(/^[\s\-|·,:]+|[\s\-|·,:]+$/g, '').replace(/\d{1,3}(,\d{3})+원.*$/, '').trim(); if (name && name.length <= 40) out.item = name; }
+  out.cancel = /취소/.test(t);
+  return out;
+}
+function readQuickAdd() {
+  const h = location.hash || '';
+  if (!/^#add(\?|$)/.test(h)) return;
+  history.replaceState(null, '', location.href.split('#')[0]); // 새로고침해도 다시 열리지 않게
+  const q = h.slice(5), dec = v => { try { return decodeURIComponent(v.replace(/\+/g, ' ')); } catch (e) { return v; } };
+  let data = {};
+  const ti = q.indexOf('text=');
+  if (ti >= 0 && (ti === 0 || q[ti - 1] === '&')) { data = parsePayText(dec(q.slice(ti + 5))); } // text는 끝까지 통째로 (&가 섞여도 됨)
+  const head = ti >= 0 ? q.slice(0, ti) : q;
+  head.split('&').filter(Boolean).forEach(kv => { const i = kv.indexOf('='); if (i > 0) { const k = kv.slice(0, i), v = dec(kv.slice(i + 1)).trim(); if (v) data[k] = k === 'amt' ? +v.replace(/[^\d]/g, '') : v; } });
+  data.at = Date.now();
+  store.set(QA_KEY, data);
+}
+let qaAsked = false;
+function runQuickAdd() {
+  const d = store.get(QA_KEY);
+  if (!d) return;
+  if (Date.now() - (d.at || 0) > 30 * 60e3) { store.del(QA_KEY); return; }
+  if (!M || M.form !== 'v1') return; // 파일을 연 뒤에
+  if (locked) { if (!qaAsked) { qaAsked = true; openUnlock(); } return; }
+  store.del(QA_KEY); qaAsked = false;
+  openEntry('tx');
+  if (d.date && /^\d{4}-\d{2}-\d{2}$/.test(d.date)) $('#enDate').value = d.date;
+  if (d.amt > 0) $('#enAmt').value = Math.round(d.amt);
+  if (d.item) $('#enItem').value = d.item.slice(0, 60);
+  if (d.memo) $('#enMemo').value = d.memo.slice(0, 80);
+  // 대분류: 지정값 → 같은 가맹점의 최근 기록 → 그대로
+  const cats = [...$('#enCat').options].map(o => o.value);
+  const prev = d.item && [...M.tx].filter(t => t.item === d.item && cats.includes(t.cat)).sort((a, b) => a.d < b.d ? 1 : -1)[0];
+  const cat = d.cat && cats.includes(d.cat) ? d.cat : prev ? prev.cat : '';
+  if (cat) { $('#enCat').value = cat; syncNW(); }
+  const miss = [!(d.amt > 0) && '금액', !d.item && '내용'].filter(Boolean);
+  if (msSignedIn()) entryMsg(d.cancel ? '⚠ 취소 알림 같아요. 저장하지 말고 지출 탭에서 원래 지출을 지우거나 고쳐 주세요.'
+    : '결제 알림에서 채웠어요. ' + (miss.length ? `${miss.join('·')}을 확인해 주세요. ` : '') + (cat ? '대분류를 확인하고 저장을 눌러 주세요.' : '대분류를 고르고 저장을 눌러 주세요.'), d.cancel ? 'err' : '');
+  setTimeout(() => (miss.length ? $(miss[0] === '금액' ? '#enAmt' : '#enItem') : $('#enCat')).focus(), 60);
+}
+addEventListener('hashchange', () => { readQuickAdd(); runQuickAdd(); });
+readQuickAdd();
 backdropClose($('#entry'), closeEntry);
 $('#entryKind').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setEntryKind(b.dataset.v); });
 $('#enNW').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setNW(b.dataset.v); });
@@ -3273,6 +3337,7 @@ function render(model) {
   enter(syncPages());
   liveFetch(); // 열거나 새로 읽을 때마다 (15초 안에 다시 그리면 건너뜀)
   budgetSync(); // 고정비 합계와 엑셀 예산 칸이 다르면 맞춤
+  runQuickAdd(); // 결제 알림으로 연 경우 지출 입력 창
 }
 
 /* ── 페이지 전환 (샘플과 같은 움직임) ── */

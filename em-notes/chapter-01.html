@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ko" data-chapter="01">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102f33">
+<title>벡터해석 · 전기자기학 복습 노트</title>
+<link rel="stylesheet" href="core/design-tokens.css">
+<link rel="stylesheet" href="core/book-shell.css">
+<link rel="stylesheet" href="chapter-menu.css">
+<script src="chapter-menu.js" defer></script>
+<script src="guided-review.js"></script>
+</head>
+<body>
+<header><div class="mast"><button id="book-toggle" type="button" hidden aria-label="전체 장 목차 열기" aria-haspopup="dialog" aria-controls="book-chapters" aria-expanded="false"><span class="book-burger" aria-hidden="true"></span>목차</button><span class="brand">전기자기학 복습 노트</span><nav class="chapter-step" aria-label="앞뒤 장 이동"><a rel="next" href="chapter-02.html" aria-label="다음 장, 2장 쿨롱의 법칙과 전장의 세기" title="2장 쿨롱의 법칙과 전장의 세기">2장<span class="chapter-name"> 쿨롱의 법칙과 전장의 세기</span> →</a></nav></div></header>
+<div class="page"><aside class="rail"><h2 class="railhead">1장 · 벡터해석</h2><nav class="navlinks" id="nav" aria-label="1장 목차"></nav><label class="mobile-menu">1장 목차 <select id="jump"></select></label></aside>
+<main><p class="eyebrow" id="sectionNo"></p><h1 id="heading"></h1><p class="intro" id="intro"></p>
+<div class="review-studio"><section class="lab" aria-label="조작 실험"><div class="stage"><div class="stagehead"><span class="stagetitle" id="labTitle"></span><div class="viewtools"><button id="left" aria-label="시점을 왼쪽으로 회전">↶ 회전</button><button id="top">위에서</button><button id="home">기본 시점</button></div></div>
+<canvas class="draw" id="draw" role="img" aria-describedby="readout"></canvas>
+<div class="stagefoot"><div class="legend" id="legend"></div><span>드래그로 시점 회전</span></div></div>
+<div class="readout" id="readout" aria-live="polite"></div>
+<div class="review-playback" id="review-playback" hidden><label for="review-scrub" id="review-position">실험 진행</label><input id="review-scrub" type="range" min="0" max="100" value="0"><button id="review-motion" type="button"></button></div>
+<details class="manual-settings" id="manual-settings"><summary>조건 직접 바꾸기</summary><div class="ctl" id="controls"></div><p class="guide" id="guide"></p></details></section>
+<section class="prediction" aria-labelledby="review-question"><p id="review-phase" class="phase"></p><h2 id="review-question"></h2><p id="review-cue" class="conditions"></p><div class="review-options" id="review-options"></div><p id="review-feedback" aria-live="polite" class="review-feedback"></p><div class="review-actions"><button class="primary" id="review-action" type="button">실험 시작</button><button id="review-reset" type="button" hidden>처음으로</button></div></section></div>
+<div class="reading"><section><h2>개념과 용어</h2><dl class="gloss" id="terms"></dl></section><section><h2 id="mathTitle">그림에서 식으로</h2><div id="explain"></div></section></div>
+<section class="quiz"><h3>스스로 확인하기</h3><p id="question"></p><details id="solution"><summary>풀이 보기</summary><p id="answer"></p></details></section>
+<nav class="next" aria-label="절 이동"><a id="prev">← 이전 절</a><a id="next">다음 절 →</a></nav></main></div>
+<footer>개인 복습을 위한 독립 해설 · 예제와 그림은 이 교재를 위해 구성했습니다.</footer>
+<script>
+// Each lesson has a worked explanation and an independent starting experiment.
+const lessons = [
+{title:'스칼라와 벡터',intro:'온도계에는 25 °C라고 적으면 충분합니다. 바람을 기록하려면 속력에 더해 어느 쪽으로 부는지도 적어야 합니다. 전위와 전기장의 차이도 여기서 출발합니다.',lab:'같은 속력으로 방향 바꾸기',legend:['속도 v'],controls:[['속력',0,4,0.1,2,'m/s'],['방향각',0,360,5,30,'°']],guide:'속력을 고정하고 방향각만 바꿔 보세요. 화살표의 길이와 끝점 중 어느 쪽이 달라질까요?',terms:[['스칼라 (scalar)','단위와 수치로 나타내는 양입니다. 온도, 전하량, 전위가 예입니다. 음의 전하량도 스칼라입니다.'],['벡터 (vector)','크기와 방향을 함께 갖는 양입니다. 속도, 힘, 전기장이 예입니다. 화살표의 길이는 크기, 화살촉은 방향을 나타냅니다.'],['크기와 영벡터','벡터의 크기는 0 이상인 스칼라입니다. 크기가 0이면 영벡터이며 고유한 방향을 정할 수 없습니다.']],math:'v = vₓ aₓ + vᵧ aᵧ',body:['바닥인 xy 평면에서 방향각 α를 +x축부터 +y축 쪽으로 잽니다. 속력 s인 화살표의 두 성분은 vₓ = s cos α, vᵧ = s sin α입니다. aₓ와 aᵧ는 각 축의 양의 방향을 뜻합니다.','속력 2 m/s에서 α를 0°에서 180°로 바꾸면 vₓ는 +2에서 −2 m/s로 바뀝니다. 속력은 양쪽 모두 2 m/s입니다.'],q:'−3 V라는 전위에 마이너스 부호가 있습니다. 이 부호가 공간에서 향하는 방향을 뜻할까요?',answer:'전위의 음수 부호는 선택한 기준 전위보다 값이 낮다는 뜻입니다. 공간 방향이 필요하지 않으므로 전위는 스칼라입니다.'},
+{title:'벡터대수',intro:'도선에 두 힘이 동시에 작용할 때는 방향까지 고려해 합쳐야 합니다. 첫 화살표의 머리에 둘째 화살표의 꼬리를 옮겨 놓으면 합력의 끝점이 보입니다.',lab:'두 힘의 머리–꼬리 덧셈',legend:['힘 A','힘 B','합력 R'],controls:[['두 힘의 각도',0,180,5,60,'°'],['힘 B의 크기',0,2,0.1,1.5,'N']],guide:'A는 +x 방향으로 2 N입니다. B를 2 N으로 맞춘 뒤 각도를 0°, 90°, 180°로 바꿔 보세요.',terms:[['벡터합','대응하는 성분끼리 더합니다. 그림에서는 A의 꼬리에서, 옮겨 붙인 B의 머리까지의 화살표입니다.'],['음의 벡터와 뺄셈','−B는 B와 크기가 같고 방향이 반대입니다. A − B는 A에 −B를 더한 결과입니다.'],['스칼라배','kA의 크기는 |k|배가 됩니다. k가 음수면 방향이 뒤집히며, k가 0이면 영벡터가 됩니다.']],math:'R = A + B',body:['예를 들어 A = (2, 0), B = (0, 2) N이면 R = (2, 2) N입니다. 직각삼각형의 빗변이므로 합력의 크기는 √8 ≈ 2.83 N입니다.','일반적으로 |R|² = |A|² + |B|² + 2|A||B| cos α입니다. 0°에서는 크기가 더해지고 180°에서는 서로 상쇄됩니다. 그림에서는 힘의 벡터합만 다룹니다.'],q:'두 힘의 크기가 모두 2 N일 때 합력이 2 N이 될 수도 있을까요?',answer:'가능합니다. |R|² = 4 + 4 + 8 cos α에 |R| = 2를 넣으면 cos α = −1/2, 즉 α = 120°입니다. 슬라이더로 확인해 보세요.'},
+{title:'직각좌표계',intro:'공간에서 한 점을 찾으려면 출발점, 방향, 길이의 기준이 필요합니다. 직각좌표계는 서로 수직인 세 축을 따라 얼마나 이동했는지 기록합니다.',lab:'공간의 점과 세 좌표',legend:['위치벡터 OP','축에 평행한 이동'],controls:[['x 좌표',-2,2,.1,1.5,'m'],['y 좌표',-2,2,.1,1,'m'],['z 좌표',-2,2,.1,1.5,'m']],guide:'z만 바꿔 보세요. 바닥에 내린 점의 위치와 원점에서 P까지의 거리를 비교해 보세요.',terms:[['원점과 좌표','원점 O는 (0, 0, 0)입니다. P의 좌표 (x, y, z)는 세 축에 대한 부호 있는 위치입니다.'],['위치벡터','원점에서 점까지 잇는 벡터입니다. 원점을 옮기면 같은 점의 위치벡터도 달라집니다.'],['오른손 좌표계','오른손 손가락을 +x에서 +y로 감을 때 엄지가 +z를 가리키도록 축을 정합니다.']],math:'OP = x aₓ + y aᵧ + z a_z',body:['P = (1, 2, 2) m를 찾아봅시다. +x로 1 m, 이어서 +y로 2 m, +z로 2 m 이동하면 P입니다. 원점에서 직선으로 잰 거리는 √(1² + 2² + 2²) = 3 m입니다.','두 점 P와 Q 사이의 변위는 끝점 좌표에서 시작점 좌표를 뺍니다. 전하가 있는 점에서 관측점으로 향하는 벡터를 만드는 데 이 규칙을 씁니다.'],q:'전하가 (1, 0, 0) m에 있고 관측점이 (1, 2, 0) m에 있습니다. 전하에서 관측점으로 향하는 변위는?',answer:'(1, 2, 0) − (1, 0, 0) = (0, 2, 0) m입니다. 관측점의 위치벡터와 전하로부터의 변위벡터는 시작점이 다릅니다.'},
+{title:'벡터 성분과 단위벡터',intro:'화살표 하나를 “어느 방향으로 얼마나”라는 두 정보로 나누어 봅시다. 성분은 축 방향의 부호 있는 양이고, 단위벡터는 그 방향만 표시합니다.',lab:'전기장의 성분과 방향 분리',legend:['전기장 E','성분 분해','단위방향 ê'],controls:[['Eₓ',-2,2,.1,1.5,'V/m'],['Eᵧ',-2,2,.1,1,'V/m'],['E_z',-2,2,.1,.5,'V/m']],guide:'다른 두 성분을 0으로 두고 Eₓ의 부호를 바꿔 보세요. 모든 성분이 0일 때 단위방향도 확인해 보세요.',terms:[['스칼라 성분','Eₓ처럼 축 방향으로 잰 부호 있는 수입니다. 전기장의 성분은 전기장과 같은 V/m 단위를 갖습니다.'],['벡터 성분','Eₓ aₓ처럼 성분에 축의 단위벡터를 곱한 벡터입니다. 세 벡터 성분을 합하면 원래 벡터입니다.'],['단위벡터와 정규화','크기 1인 방향 벡터입니다. 0이 아닌 벡터를 자신의 크기로 나누면 단위가 사라지고 방향만 남습니다.']],math:'|E| = √(Eₓ² + Eᵧ² + E_z²),   ê = E / |E|',body:['E = (0, −2, 0) V/m라면 |E| = 2 V/m이고 ê = (0, −1, 0)입니다. 같은 방향으로 전기장을 두 배로 키워도 ê는 그대로입니다.','그림의 단위방향은 비교를 위해 원점에서 기준 길이 1로 표시합니다. 수학적으로 ê는 무차원입니다.'],q:'Eₓ = 1 V/m, Eᵧ = −1 V/m, E_z = 0일 때 성분의 합이 0입니다. 장의 크기도 0일까요?',answer:'크기는 √(1² + (−1)²) = √2 V/m입니다. 두 성분은 서로 수직인 축에 놓여 있으므로 같은 직선 위의 반대 화살표처럼 상쇄되지 않습니다.'},
+{title:'벡터장',intro:'전기장을 알려면 어느 위치에서 측정했는지도 알아야 합니다. 공간의 각 점에 벡터 하나씩을 대응시킨 것이 벡터장입니다.',lab:'점전하 주변에서 관측점 옮기기',legend:['전기장 E(P)','양의 점전하','선택한 점 P'],controls:[['관측 거리 r',1,2.5,.1,1,'m'],['방위각',0,360,5,30,'°']],guide:'거리를 1 m에서 2 m로 늘려 보세요. 작은 화살표들은 xy 단면의 표본이며, 밝은 화살표 길이는 전기장 크기에 비례합니다.',terms:[['장 (field)','위치를 입력하면 그곳의 물리량을 주는 대응입니다. 온도장 T(P)는 스칼라장, 전기장 E(P)는 벡터장입니다.'],['관측점과 원천','관측점 P는 장을 알고 싶은 위치입니다. 여기서 장을 만드는 원천은 원점의 고정된 양의 점전하입니다.'],['장벡터와 전기력선','한 장벡터는 한 점에서의 장을 나타냅니다. 전기력선은 매 점에서 접선이 그곳의 장 방향과 일치하도록 이은 곡선입니다.']],math:'E(P) = (kq/r²) aᵣ',body:['진공에서 고립된 양의 점전하를 택하고 kq = 1 V·m로 둡니다. r = 1 m에서 크기는 1 V/m, r = 2 m에서는 0.25 V/m입니다. 전기장의 단위 V/m는 N/C와 같습니다.','r을 고정하고 관측점을 돌리면 크기는 같고 방향만 바뀝니다. 바탕의 짧은 화살표는 방향만 보여 줍니다. r = 0에서는 점전하 모형의 식이 정의되지 않습니다.'],q:'같은 반지름에 있는 두 점에서 전기장 크기가 같습니다. 두 점의 전기장 벡터도 같을까요?',answer:'점전하의 서로 반대편에 있는 두 점을 떠올려 보세요. 크기는 같아도 방향은 반대입니다. 벡터가 같으려면 크기와 방향이 모두 같아야 합니다.'},
+{title:'내적',intro:'힘을 주어도 물체가 그 힘에 수직으로 움직이면 그 힘이 한 일은 0입니다. 내적은 한 벡터가 다른 벡터의 방향으로 얼마나 기여하는지를 수치로 나타냅니다.',lab:'힘을 변위 방향으로 투영하기',legend:['변위 s','힘 F','힘의 평행 성분'],controls:[['힘과 변위의 각도',0,180,5,60,'°']],guide:'각도를 0°, 90°, 180°로 바꾸며 일의 부호를 예측해 보세요. 힘과 변위는 서로 다른 단위이므로 그림의 길이는 각각의 척도로 읽습니다.',terms:[['정사영','한 벡터의 끝에서 기준선에 수선을 내립니다. 기준선을 따라 읽은 부호 있는 길이가 스칼라 투영입니다.'],['내적 (dot product)','두 벡터의 크기와 끼인각의 코사인을 곱한 스칼라입니다. 서로 수직인 두 벡터의 내적은 0입니다.'],['일 (work)','일정한 힘에 의한 일은 힘과 변위의 내적입니다. 단위는 N·m = J입니다.']],math:'W = F · s = |F||s| cos α',body:['힘이 2 N, 변위가 +x 방향 3 m일 때 각도가 60°라면, 힘의 평행 성분은 2 cos 60° = 1 N입니다. 따라서 일은 1 × 3 = 3 J입니다.','가우스 법칙의 D · dS도 같은 원리입니다. 면적벡터 dS는 면의 법선 방향이므로 면을 통과하는 전속에는 D의 법선 성분이 기여합니다.'],q:'힘이 변위 방향과 120°를 이룰 때 이 힘이 한 일은 얼마이고, 부호는 무엇을 뜻할까요?',answer:'2 × 3 × cos 120° = −3 J입니다. 힘의 평행 성분이 실제 변위와 반대 방향을 향했다는 뜻입니다.'},
+{title:'외적',intro:'직사각형 고리의 두 변을 알면 그 넓이와 면이 향하는 방향을 함께 표현할 수 있습니다. 외적은 두 벡터에서 하나의 수직 벡터를 만듭니다.',lab:'평행사변형의 넓이와 법선',legend:['변 A','변 B','면적벡터 A × B'],controls:[['A에서 B로 잰 각도',-180,180,5,60,'°']],guide:'각도를 +60°에서 −60°로 바꿔 보세요. 칠해진 넓이와 면적벡터의 방향 중 어느 것이 바뀔까요?',terms:[['외적 (cross product)','두 벡터에 모두 수직인 벡터입니다. 크기는 두 벡터가 만드는 평행사변형의 넓이와 같습니다.'],['법선과 오른손 법칙','법선은 면에 수직인 방향입니다. 오른손 손가락을 첫 벡터에서 둘째 벡터로 작은 각을 따라 감으면 엄지가 외적 방향을 가리킵니다.'],['순서','B × A = −(A × B)입니다. 두 벡터가 평행하거나 한쪽이 영벡터이면 외적은 영벡터입니다.']],math:'(A × B)_z = AₓBᵧ − AᵧBₓ',body:['A의 길이를 2 m, B의 길이를 1 m로 두고 둘 다 xy 평면에 놓습니다. 밑변은 2 m, 높이는 1 × |sin α| m이므로 넓이는 2|sin α| m²입니다.','α가 +90°이면 면적벡터는 +z 방향으로 2 m²입니다. −90°에서는 같은 넓이에 방향만 −z입니다. 자기력 qv × B에서도 이 방향 결정법을 사용합니다.'],q:'같은 두 벡터가 90°를 이룰 때 내적과 외적의 크기는 각각 어떻게 될까요?',answer:'내적은 cos 90° = 0이므로 0입니다. 외적은 sin 90° = 1이므로 주어진 두 크기에 대해 최대입니다. 내적은 평행한 성분을, 외적의 크기는 수직인 성분을 이용합니다.'},
+{title:'원통좌표계',intro:'긴 직선도선 주위를 한 바퀴 걸으면 도선에서의 거리는 그대로지만 바깥쪽을 가리키는 방향은 계속 변합니다. 원통좌표계의 단위벡터는 관측점에 붙여서 읽습니다.',lab:'고정된 벡터와 회전하는 국소 기저',legend:['고정 벡터 A = aₓ','반지름 방향 aρ','방위각 방향 aφ'],controls:[['방위각 φ',0,360,5,0,'°'],['축에서 거리 ρ',.5,2,.1,1.4,'m']],guide:'위에서 보기로 바꾸고 φ를 0°, 90°, 180°로 움직여 보세요. 세 화살표 중 어느 것이 공간에서 방향을 유지할까요?',terms:[['ρ, φ, z','ρ는 z축에서 잰 수직거리, φ는 xy 평면에서 +x부터 +y 쪽으로 잰 방위각, z는 높이입니다. 이 실험에서는 z = 0입니다.'],['국소 기저','그 위치에서 성분을 재는 단위벡터 묶음입니다. aρ는 축에서 바깥으로, aφ는 φ가 증가하는 접선 쪽으로, a_z는 위로 향합니다.'],['좌표와 벡터 성분','φ는 점의 각도이고 Aφ는 벡터의 접선 성분입니다. ρ = 0인 축 위에서는 φ를 유일하게 정할 수 없습니다.']],math:'x = ρ cos φ,   y = ρ sin φ',body:['고정된 A = aₓ를 관측점에 붙여 그립니다. 각 단위벡터에 내적하면 Aρ = cos φ, Aφ = −sin φ입니다. φ = 90°인 위치에서 aφ는 −x를 향하므로 A의 접선 성분이 −1입니다.','φ가 조금 변할 때 실제 이동거리는 ρ dφ입니다(dφ는 라디안). 같은 각을 돌아도 큰 원에서 더 멀리 걷는다는 뜻입니다. 이 길이 인자가 나중에 원통면의 면적을 계산할 때 다시 나옵니다.'],q:'φ = 180°인 점에서 고정된 A = aₓ는 원통 기저로 어떻게 쓸까요? ρ만 키우면 답도 바뀔까요?',answer:'그 점의 aρ는 −x 방향이므로 A = −aρ입니다. 같은 반직선 위에서 ρ만 바꾸면 기저 방향이 그대로여서 성분도 그대로입니다.'},
+{title:'구좌표계',intro:'점전하처럼 한 점에서 모든 방향으로 퍼지는 장은 구면을 기준으로 보면 단순해집니다. 구좌표계에서는 거리 하나와 서로 역할이 다른 각 두 개로 한 점을 찾습니다.',lab:'극각과 방위각으로 구면 탐색',legend:['반지름 방향 aᵣ','극각 방향 aθ','방위각 방향 aφ'],controls:[['극각 θ',0,180,5,55,'°'],['방위각 φ',0,360,5,35,'°'],['원점에서 거리 r',.5,2,.1,1.6,'m']],guide:'θ를 0°로 두고 φ만 바꿔 보세요. 점이 움직이는지 확인한 뒤 θ = 90°에서 같은 조작을 해 보세요.',terms:[['r과 극각 θ','r은 원점에서의 거리입니다. θ는 +z축에서 아래로 잰 각으로 북극은 0°, 적도는 90°, 남극은 180°입니다.'],['방위각 φ','원통좌표계와 같이 xy 평면에서 +x부터 +y 쪽으로 잽니다. 극에서는 모든 방위각이 같은 위치를 가리킵니다.'],['구면의 세 방향','aᵣ은 원점에서 바깥쪽, aθ는 θ가 증가하는 자오선 접선, aφ는 φ가 증가하는 위도 원의 접선을 향합니다. 극에서는 접선 기저가 유일하지 않습니다.']],math:'ρ = r sin θ,   z = r cos θ',body:['xy 평면에 투영한 길이가 ρ입니다. 따라서 x = r sin θ cos φ, y = r sin θ sin φ입니다. θ = 90°이면 z = 0이고 구좌표의 방위각 운동이 적도 원을 따라 일어납니다.','구면의 작은 패치에서 두 변의 길이는 r dθ와 r sin θ dφ입니다. 곱하면 면적 dS = r² sin θ dθ dφ입니다(각도 변화는 라디안). 같은 각도 폭의 패치가 극으로 갈수록 좁아지는 이유가 sin θ에 담겨 있습니다.'],q:'같은 구면에서 θ = 30°인 위도 원과 적도에서 φ를 같은 작은 각만큼 바꾸면, 이동한 호의 길이는 어떻게 다를까요?',answer:'호의 길이는 r sin θ dφ입니다. sin 30° = 1/2이므로 θ = 30°인 곳의 이동거리는 적도의 절반입니다. 점전하의 전속을 적분할 때에도 이 면적 차이를 반영합니다.'}
+];
+</script>
+<script>
+const $=id=>document.getElementById(id);
+const canvas=$('draw'), ctx=canvas.getContext('2d');
+const color=['#176b57','#a4571d','#764e86'], zero=[0,0,0], rad=Math.PI/180;
+const plus=(a,b)=>a.map((v,i)=>v+b[i]), times=(a,s)=>a.map(v=>v*s);
+const norm=a=>Math.hypot(...a), deg=x=>x*rad;
+const fmt=(v,d=2)=>Number((Math.abs(v)<0.5*10**(-d)?0:v).toFixed(d)).toString();
+const tuple=(v)=>'('+v.map(x=>fmt(x)).join(', ')+')';
+let current=0,values=[],yaw=-55*rad,pitch=25*rad,width,height,scale;
+const cache=new Map();
+function project([x,y,z]){
+  const right=-x*Math.sin(yaw)+y*Math.cos(yaw);
+  const forward=x*Math.cos(yaw)+y*Math.sin(yaw);
+  return [width*.50+scale*right,height*.53-scale*(z*Math.cos(pitch)-forward*Math.sin(pitch))];
+}
+function path(points,stroke,lw=1,dash=[],fill=null){
+  ctx.beginPath();
+  points.forEach((p,i)=>{const [x,y]=project(p);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
+  if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
+  ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([]);
+}
+function caption(p,t,c,dx=6,dy=-6){
+  const [x,y]=project(p);ctx.font='600 13px "Malgun Gothic",sans-serif';ctx.lineJoin='round';
+  ctx.strokeStyle='#f5f5ed';ctx.lineWidth=3;ctx.strokeText(t,x+dx,y+dy);
+  ctx.fillStyle=c;ctx.fillText(t,x+dx,y+dy);
+}
+function dot(p,c,r=3){
+  const [x,y]=project(p);ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+}
+function arrow(from,vector,c,lw=2.5,dash=[]){
+  if(norm(vector)<1e-9)return;
+  const end=plus(from,vector),[a,b]=project(from),[x,y]=project(end),len=Math.hypot(x-a,y-b);
+  if(len<2){dot(end,c,Math.max(2,lw));return}
+  const ux=(x-a)/len,uy=(y-b)/len,head=Math.min(len*.5,lw*2.7+2);
+  ctx.strokeStyle=c;ctx.lineWidth=lw;ctx.setLineDash(dash);
+  ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(x-head*.67*ux,y-head*.67*uy);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-head*ux+head*.43*uy,y-head*uy-head*.43*ux);
+  ctx.lineTo(x-head*ux-head*.43*uy,y-head*uy+head*.43*ux);ctx.closePath();ctx.fill();
+}
+function curve(fn,a,b,c,lw=1,dash=[]){
+  const points=Array.from({length:65},(_,i)=>fn(a+(b-a)*i/64));
+  path(points,c,lw,dash);
+}
+const planar=(r,t)=>[r*Math.cos(t),r*Math.sin(t),0];
+const spherical=(r,t,p)=>[r*Math.sin(t)*Math.cos(p),r*Math.sin(t)*Math.sin(p),r*Math.cos(t)];
+function axes(r){
+  for(let k=-2;k<=2;k++){
+    path([[-2,k,0],[2,k,0]],'#d8dfd3');path([[k,-2,0],[k,2,0]],'#d8dfd3');
+  }
+  for(let i=0;i<3;i++){
+    const end=zero.slice();end[i]=r;
+    path([times(end,-.85),zero],'#9ba99d',1,[3,4]);arrow(zero,end,'#71877a',1);
+    if(i!==2||pitch<1.54)caption(end,['x','y','z'][i],'#304b43',3,-4);
+  }
+  dot(zero,'#4e6559',2.4);
+}
+function decompose(p,c){
+  path([zero,[p[0],0,0],[p[0],p[1],0],p],c,2,[5,4]);
+}
+function experiment(){
+  const [u,v,w]=values,[a,b,c]=color;
+  switch(current){
+    case 0:{
+      const vel=planar(u,deg(v));
+      curve(t=>planar(.46,t),0,deg(v),'#789899');arrow(zero,vel,a,3.6);
+      return '속도 v = '+tuple(vel.slice(0,2))+' m/s    ·    속력 |v| = '+fmt(u)+' m/s'+(u===0?'    ·    방향 미정':'');
+    }
+    case 1:{
+      const A=[2,0,0],B=planar(v,deg(u)),R=plus(A,B);
+      path([zero,B,R],'#7b9493',1.2,[5,4]);arrow(zero,R,c,5);arrow(zero,A,a);arrow(A,B,b);
+      return '합력 R = '+tuple(R.slice(0,2))+' N    ·    |R| = '+fmt(norm(R))+' N';
+    }
+    case 2:{
+      decompose(values,b);arrow(zero,values,a,3.3);dot(values,a);caption(values,'P',a);
+      return 'P = '+tuple(values)+' m    ·    원점에서 거리 = '+fmt(norm(values))+' m';
+    }
+    case 3:{
+      const mag=norm(values);decompose(values,b);arrow(zero,values,a,4);
+      if(mag>0)arrow(zero,times(values,1/mag),c,2,[4,3]);
+      return 'E = '+tuple(values)+' V/m    ·    |E| = '+fmt(mag)+' V/m\n단위방향 ê '+(mag?'= '+tuple(times(values,1/mag)):'정의되지 않음');
+    }
+    case 4:{
+      for(const r of [.75,1.5,2.2])for(let j=0;j<12;j++){
+        const d=planar(1,j*Math.PI/6);arrow(times(d,r),times(d,.31),'#618081',1.3);
+      }
+      const direction=planar(1,deg(v)),p=times(direction,u);dot(zero,b,6);caption(zero,'+q',b);
+      path([zero,p],'#ae98bc',1,[3,4]);dot(p,c,4.5);caption(p,'P',c,4,17);arrow(p,times(direction,1/u**2),a,3.4);
+      return '관측 거리 = '+fmt(u)+' m    ·    |E(P)| = '+fmt(1/u**2,3)+' V/m    ·    방향은 원점에서 바깥쪽';
+    }
+    case 5:{
+      const force=planar(2,deg(u)),component=[force[0],0,0];path([force,component],'#b1bbb7',1.5,[4,4]);
+      arrow(zero,[3,0,0],a,6);arrow(zero,force,b,3.6);arrow(zero,component,c,2.4,[4,3]);
+      return '힘의 평행 성분 = '+fmt(force[0])+' N    ·    일 W = '+fmt(3*force[0])+' J';
+    }
+    case 6:{
+      const A=[2,0,0],B=planar(1,deg(u)),area=2*B[1];
+      path([zero,A,plus(A,B),B,zero],'#75908a',1,[],'#9cbf8b42');
+      arrow(zero,A,a);arrow(zero,B,b);arrow(zero,[0,0,area],c,3.5);
+      return '넓이 = '+fmt(Math.abs(area))+' m²    ·    A × B = '+tuple([0,0,area])+' m²';
+    }
+    case 7:{
+      const t=deg(u),p=planar(v,t),er=planar(1,t),ep=planar(1,t+Math.PI/2);
+      curve(t=>planar(v,t),0,Math.PI*2,'#638b88',1.5);
+      path([zero,p],'#a6bbb0',1,[4,3]);dot(p,'#8c5b18',4);
+      arrow(p,[1,0,0],a,6);arrow(p,er,b,3,[5,3]);arrow(p,ep,c,2.5);
+      return 'Aρ = '+fmt(Math.cos(t))+'    ·    Aφ = '+fmt(-Math.sin(t))+'    ·    Az = 0    ·    |A| = 1';
+    }
+    case 8:{
+      const t=deg(u),p=deg(v),point=spherical(w,t,p),polar=u===0||u===180;
+      for(let j=1;j<6;j++)curve(phi=>spherical(w,j*Math.PI/6,phi),0,Math.PI*2,'#b5c1b7');
+      for(let j=0;j<12;j++)curve(th=>spherical(w,th,j*Math.PI/6),0,Math.PI,'#b5c1b7');
+      curve(th=>spherical(w,th,p),0,Math.PI,'#8b7961',1.4);
+      if(!polar)curve(phi=>spherical(w,t,phi),0,Math.PI*2,'#8e7d9a',1.4);
+      path([zero,point],'#bfccc4',1,[4,3]);dot(point,'#8c5b18',4);
+      arrow(point,spherical(1,t,p),a,3);
+      if(!polar){arrow(point,spherical(1,t+Math.PI/2,p),b);arrow(point,planar(1,p+Math.PI/2),c)}
+      return 'P = '+tuple(point)+' m    ·    위도 원 반지름 ρ = '+fmt(w*Math.sin(t))+' m'+(polar?'\n극에서는 접선 기저가 유일하지 않아 반지름 방향만 표시합니다.':'');
+    }
+  }
+}
+function paint(){
+  const box=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
+  width=Math.max(1,box.width);height=Math.max(1,box.height);
+  const pw=Math.round(width*dpr),ph=Math.round(height*dpr);
+  if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
+  const reach=[4.45,4.35,3.8,3.8,3.35,3.35,3.35,3.45,3.4][current];
+  scale=Math.min((width-32)/(2*reach),(height-24)/(2.15*reach));
+  axes(Math.min(reach-.35,3));const msg=experiment();
+  if($('readout').textContent!==msg)$('readout').textContent=msg;
+}
+function setView(y=-55*rad,p=25*rad){yaw=y;pitch=p;paint()}
+const reviewScenarios = [
+  {
+    start: [2, 0], index: 1, end: 180,
+    ask: "같은 속력으로 방향을 180° 돌리면 끝에서 달라지는 값은?",
+    choices: ["속력만", "x 성분의 부호", "둘 다"], correct: 1,
+    explanation: "처음 (+2, 0)이던 속도가 (−2, 0) m/s가 됩니다. 화살표 길이는 같고 x 성분의 부호가 뒤집힙니다."
+  },
+  {
+    start: [0, 1.5], index: 0, end: 180,
+    ask: "두 힘이 나란하다가 정반대가 되면 합력의 크기는?",
+    choices: ["0 N", "0.5 N", "3.5 N"], correct: 1,
+    explanation: "처음에는 2 + 1.5 = 3.5 N입니다. 끝에서는 두 힘이 반대여서 +x 쪽 0.5 N이 남습니다."
+  },
+  {
+    start: [1, 2, 0], index: 2, end: 2,
+    ask: "점 P의 z만 높이면 xy 평면에 비친 점은?",
+    choices: ["같은 곳", "+x 쪽 이동", "+y 쪽 이동"], correct: 0,
+    explanation: "P는 (1, 2, 0)에서 (1, 2, 2) m로 이동합니다. 수직으로 투영하면 두 경우 모두 (1, 2, 0) m입니다. 원점까지의 거리는 √5 m에서 3 m가 됩니다."
+  },
+  {
+    start: [1, 0, 0], index: 0, end: 2,
+    ask: "전기장의 x 성분만 두 배가 되면 단위벡터의 길이는?",
+    choices: ["2", "1", "½"], correct: 1,
+    explanation: "|E|는 1 V/m에서 2 V/m로 커지지만 E를 그 크기로 나누면 두 경우 모두 ê = (1, 0, 0)입니다."
+  },
+  {
+    start: [1, 30], index: 0, end: 2,
+    ask: "양의 점전하에서 같은 방향으로 두 배 멀어지면 |E|는?",
+    choices: ["½배", "¼배", "그대로"], correct: 1,
+    explanation: "거리 1 m에서 1 V/m, 2 m에서 0.25 V/m입니다. 방사 방향은 같고 크기는 r²에 반비례합니다."
+  },
+  {
+    start: [0], index: 0, end: 90,
+    ask: "2 N의 힘을 3 m 변위에 수직으로 돌리면 그 힘이 한 일은?",
+    choices: ["6 J", "3 J", "0 J"], correct: 2,
+    explanation: "W = 2 × 3 × cos θ입니다. 0°에서 6 J이던 일이 90°에서 0 J가 됩니다."
+  },
+  {
+    start: [90], index: 0, end: -90,
+    ask: "+90°와 −90°에서 두 벡터가 만드는 넓이와 외적은?",
+    choices: ["넓이만 변함", "넓이는 같고 법선은 반대", "둘 다 같음"], correct: 1,
+    explanation: "두 끝의 평행사변형 넓이는 2 m²입니다. A에서 B로 도는 방향이 바뀌어 외적의 z 성분은 +2에서 −2 m²가 됩니다."
+  },
+  {
+    start: [0, 1.4], index: 0, end: 90,
+    ask: "고정된 +x 단위벡터를 φ = 90°에서 본 Aφ는?",
+    choices: ["+1", "0", "−1"], correct: 2,
+    explanation: "φ = 90°에서 aφ는 −x를 향합니다. 고정 벡터 +x는 −aφ이므로 Aρ = 0, Aφ = −1입니다."
+  },
+  {
+    start: [90, 35, 1.6], index: 0, end: 30,
+    ask: "고정된 구면에서 극각을 90°에서 30°로 줄이면 위도 원의 반지름은?",
+    choices: ["절반", "두 배", "그대로"], correct: 0,
+    explanation: "ρ = r sin θ입니다. r = 1.6 m인 구의 적도에서 ρ = 1.6 m이고 30°에서는 0.8 m입니다."
+  }
+];
+const reviewPlayer = createReviewPlayer(reviewScenarios, {
+  read: () => values.slice(),
+  write: next => {
+    const fields = $('controls').querySelectorAll('input, select');
+    next.forEach((value,i) => {
+      values[i] = value;
+      fields[i].value = String(value);
+      const output = fields[i].parentElement.querySelector('output');
+      if (output) output.textContent = fmt(value,3) + ' ' + lessons[current].controls[i][5];
+    });
+    paint();
+  }
+});
+function go(){
+  reviewPlayer.leave();
+  const match=location.hash.match(/^#s([1-9])$/);current=match?Number(match[1])-1:0;
+  const lesson=lessons[current],n=current+1;
+  document.title='1.'+n+' '+lesson.title+' · 전기자기학 복습 노트';
+  $('sectionNo').textContent='제1장 벡터해석  /  1.'+n;$('heading').textContent=lesson.title;
+  $('intro').textContent=lesson.intro;$('labTitle').textContent=lesson.lab;$('guide').textContent=lesson.guide;
+  canvas.setAttribute('aria-label',lesson.lab+' 3차원 그림. '+lesson.guide);
+  $('terms').innerHTML=lesson.terms.map(([name,text])=>'<dt>'+name+'</dt><dd>'+text+'</dd>').join('');
+  $('explain').innerHTML='<p class="math">'+lesson.math+'</p>'+lesson.body.map(t=>'<p>'+t+'</p>').join('');
+  $('question').textContent=lesson.q;$('answer').textContent=lesson.answer;$('solution').open=false;
+  $('legend').innerHTML=lesson.legend.map((t,i)=>'<span style="--sw:'+color[i]+'">'+t+'</span>').join('');
+  values=cache.get(current)||lesson.controls.map(c=>c[4]);cache.set(current,values);
+  $('controls').replaceChildren();lesson.controls.forEach(([name,min,max,step,start,unit],i)=>{
+    const label=document.createElement('label'),input=document.createElement('input'),out=document.createElement('output');
+    label.className='slider';input.type='range';input.min=min;input.max=max;input.step=step;input.value=values[i];
+    input.setAttribute('aria-label',name);out.textContent=fmt(values[i])+' '+unit;
+    label.append(document.createTextNode(name),out,input);$('controls').append(label);
+    input.addEventListener('input',()=>{values[i]=Number(input.value);out.textContent=fmt(values[i])+' '+unit;paint()});
+  });
+  $('jump').value=String(n);
+  [...$('nav').children].forEach((link,i)=>{if(i===current)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')});
+  for(const [id,step] of [['prev',-1],['next',1]]){
+    const a=$(id),to=current+step;a.hidden=to<0||to>=lessons.length;
+    if(!a.hidden){a.href='#s'+(to+1);a.textContent=(step<0?'← ':'')+'1.'+(to+1)+' '+lessons[to].title+(step>0?' →':'')}
+  }
+  if(n===lessons.length){
+    const next=$('next');
+    next.hidden=false;next.href='chapter-02.html';
+    next.textContent='2장 쿨롱의 법칙과 전장의 세기 →';
+  }
+  setView();reviewPlayer.open(current,lesson);window.scrollTo(0,0);
+}
+lessons.forEach((lesson,i)=>{
+  const link=document.createElement('a');link.href='#s'+(i+1);link.innerHTML='<span>1.'+(i+1)+'</span>'+lesson.title;$('nav').append(link);
+  $('jump').add(new Option('1.'+(i+1)+' '+lesson.title,i+1));
+});
+$('jump').addEventListener('change',()=>location.hash='s'+$('jump').value);
+$('left').addEventListener('click',()=>setView(yaw-30*rad,pitch));
+$('top').addEventListener('click',()=>setView(-Math.PI/2,Math.PI/2));
+$('home').addEventListener('click',()=>setView());
+let drag=null;
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,id:e.pointerId}});
+canvas.addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  yaw-=(e.clientX-drag.x)*.009;pitch=Math.max(-1.50,Math.min(Math.PI/2,pitch+(e.clientY-drag.y)*.008));
+  drag.x=e.clientX;drag.y=e.clientY;paint();
+});
+canvas.addEventListener('lostpointercapture',()=>drag=null);
+window.addEventListener('hashchange',go);window.addEventListener('resize',paint);go();
+</script>
+
+
+<script src="data/book-index.js"></script>
+<script src="data/chapters/ch01.js"></script>
+<script src="core/book-core.js"></script>
+<script src="core/math-engine.js"></script>
+<script src="core/chapter-runtime.js" defer></script>
+</body>
+</html>

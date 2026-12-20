@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123a3b">
+  <title>학습 홈 · 전기자기학 복습 노트 (Hayt 9판)</title>
+  <link rel="stylesheet" href="core/design-tokens.css">
+  <link rel="stylesheet" href="core/book-shell.css">
+  <link rel="stylesheet" href="chapter-menu.css">
+  <script src="data/book-index.js"></script>
+  <script src="core/book-core.js"></script>
+  <script src="core/math-engine.js"></script>
+  <script src="chapter-menu.js" defer></script>
+</head>
+<body>
+  <header class="mast-header">
+    <div class="mast">
+      <button id="book-toggle" type="button" hidden aria-label="전체 장 목차 열기" aria-haspopup="dialog" aria-controls="book-chapters" aria-expanded="false"><span class="book-burger" aria-hidden="true"></span>목차</button>
+      <span class="brand">전기자기학 복습 노트 · 학습 홈</span>
+      <div class="mast-tools">
+        <a class="mast-btn" href="#concept-map">맥스웰 개념 지도</a>
+        <a class="mast-btn" href="#remediation">오개념 회복 코스</a>
+        <button id="backup-export" class="mast-btn" type="button">JSON 백업</button>
+        <button id="backup-import" class="mast-btn" type="button">JSON 복원</button>
+        <input id="backup-file" type="file" accept=".json,application/json" hidden>
+        <button id="reset-progress" class="mast-btn" type="button">기록 초기화</button>
+        <span id="backup-status" class="backup-status" aria-live="polite"></span>
+      </div>
+    </div>
+  </header>
+
+  <section id="file-banner" class="file-banner" hidden>
+    <div class="file-banner-inner">
+      <p><strong>로컬 파일(file://) 직접 열람 중</strong> — 장 간 진도 자동 공유는 <code>start-local.cmd</code>(<code>http://localhost:4173</code>)에서 동작합니다. 여기서는 위 JSON 백업·복원으로 기록을 이어갈 수 있습니다.</p>
+      <div class="file-banner-actions">
+        <button id="dismiss-banner" class="btn-inline" type="button">닫기</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="home-wrap">
+    <section class="home-hero">
+      <div>
+        <p class="eyebrow">HAYT 전자기학 9판 · 1~9장 (66개 절)</p>
+        <h1>전기자기학 복습 대시보드</h1>
+        <p class="intro">오늘 복습할 절, 과신 오답이 발생한 오개념 맞춤 회복 코스, 1~9장 맥스웰 개념 지도, 전 장 수식·용어 검색, 교차학습 20문항을 한 화면에서 관리합니다.</p>
+      </div>
+      <a id="continue-btn" class="btn-inline btn-primary" href="chapter-01.html">1장부터 시작하기 →</a>
+    </section>
+
+    <section class="kpi-grid" aria-label="학습 요약">
+      <article class="kpi-card">
+        <small>학습 완료 절</small>
+        <strong id="kpi-studied">0 / 66</strong>
+      </article>
+      <article class="kpi-card">
+        <small>오늘의 복습 도래</small>
+        <strong id="kpi-due">0</strong>
+      </article>
+      <article class="kpi-card is-warn">
+        <small>과신 오답 경고</small>
+        <strong id="kpi-overconfident">0</strong>
+      </article>
+      <article class="kpi-card">
+        <small>교차학습 정답률</small>
+        <strong id="kpi-interleave">0%</strong>
+      </article>
+    </section>
+
+    <div class="home-grid">
+      <section class="panel-card" aria-labelledby="queue-heading">
+        <div class="panel-card-head">
+          <h2 id="queue-heading">오늘의 복습 큐 &amp; 오개념 경고</h2>
+          <span class="tag-pill" id="queue-count">0건</span>
+        </div>
+        <div id="misconception-summary" class="chip-group" style="margin-bottom:10px"></div>
+        <div id="review-queue" class="queue-list"></div>
+      </section>
+
+      <section id="interleaving-panel" class="panel-card" aria-labelledby="interleave-heading">
+        <div class="panel-card-head">
+          <h2 id="interleave-heading">장 번호 블라인드 교차학습 (20문항)</h2>
+          <div class="file-banner-actions">
+            <button id="il-prev" class="btn-inline" type="button">← 이전</button>
+            <button id="il-next" class="btn-inline" type="button">다음 →</button>
+            <button id="il-random" class="btn-inline" type="button">무작위</button>
+          </div>
+        </div>
+        <div class="interleave-card">
+          <div class="interleave-meta">
+            <span id="il-counter">문항 1 / 20</span>
+            <span id="il-history">미풀이</span>
+          </div>
+          <p id="il-prompt" style="font-weight:600"></p>
+          <div id="il-options" class="review-options"></div>
+          <div class="confidence-box">
+            <span class="confidence-label">내 확신도</span>
+            <div id="il-confidence" class="confidence-options"></div>
+          </div>
+          <div class="review-actions">
+            <button id="il-submit" class="btn-inline btn-primary" type="button">정답 확인</button>
+            <a id="il-jump" class="btn-inline" href="chapter-01.html" hidden>관련 절 시뮬레이션 열기 →</a>
+          </div>
+          <p id="il-feedback" class="review-feedback" aria-live="polite"></p>
+        </div>
+      </section>
+    </div>
+
+    <section id="concept-map" class="panel-card" aria-labelledby="map-heading">
+      <div class="panel-card-head">
+        <div>
+          <h2 id="map-heading">인터랙티브 맥스웰 개념 지도 (1~9장 &amp; 정전기↔정자기 대칭)</h2>
+          <p class="intro" style="font-size:var(--text-xs)">노드를 선택하면 선수 개념, 전자기 대칭 쌍(점선), 후속 개념이 강조됩니다.</p>
+        </div>
+        <div class="file-banner-actions" role="group" aria-label="개념 지도 필터">
+          <button type="button" class="btn-inline map-filter" data-filter="all" aria-pressed="true">전체 보기</button>
+          <button type="button" class="btn-inline map-filter" data-filter="duality" aria-pressed="false">대칭 쌍 강조</button>
+          <button type="button" class="btn-inline map-filter" data-filter="focus" aria-pressed="false">복습·미학습 강조</button>
+        </div>
+      </div>
+
+      <div class="concept-map-layout">
+        <div class="svg-scroll">
+          <svg id="concept-map-svg" class="concept-map-svg" viewBox="0 0 1220 500" role="img" aria-label="전기자기학 1~9장 맥스웰 개념 지도"></svg>
+        </div>
+        <aside id="concept-detail" class="cm-detail" aria-live="polite"></aside>
+      </div>
+    </section>
+
+    <section id="remediation" class="panel-card" aria-labelledby="rem-heading">
+      <div class="panel-card-head">
+        <div>
+          <h2 id="rem-heading">오개념 맞춤 3단계 재학습 경로</h2>
+          <p class="intro" style="font-size:var(--text-xs)">자주 헷갈리는 4가지 핵심 오개념을 선수 개념 → 대조 실험 → 교차학습 검증 순으로 교정합니다.</p>
+        </div>
+      </div>
+      <div id="remediation-tabs" class="remediation-tabs" role="tablist"></div>
+      <div id="remediation-body"></div>
+    </section>
+
+    <section aria-labelledby="chapters-heading">
+      <div class="panel-card-head">
+        <h2 id="chapters-heading">1~9장 목차 및 진도</h2>
+      </div>
+      <div id="chapter-grid" class="chapter-grid"></div>
+    </section>
+
+    <section class="panel-card" aria-labelledby="search-heading">
+      <div class="panel-card-head">
+        <h2 id="search-heading">전 장 통합 검색 &amp; 공식집</h2>
+        <span id="search-count" class="tag-pill">66절</span>
+      </div>
+      <div class="search-controls">
+        <input id="search-query" type="search" placeholder="절 제목, 용어, 수식 기호 검색 (예: 가우스, B = μ₀H, 포아송, C = εA/d)">
+        <select id="search-chapter" aria-label="장 필터">
+          <option value="all">전체 장 (1~9장)</option>
+        </select>
+        <label class="chip-group"><input id="filter-formula" type="checkbox"> 공식집만 보기</label>
+        <label class="chip-group"><input id="filter-frame" type="checkbox"> 4칸 사고 프레임 절만</label>
+      </div>
+      <div id="search-results" class="formula-list"></div>
+    </section>
+  </main>
+
+  <footer>전기자기학 복습 노트 · Hayt 9판 1~9장 · 로컬 폴더 오프라인 호환 (진도 공유 권장: http://localhost:4173)</footer>
+
+  <script>
+    (function () {
+      'use strict';
+      var core = window.EMBookCore;
+      var mathEngine = window.EMMathEngine;
+      var chapters = window.EM_CHAPTERS || [];
+      var indexItems = window.EM_BOOK_INDEX || [];
+      var interleaving = window.EM_INTERLEAVING || [];
+      var conceptMap = window.EM_CONCEPT_MAP || { nodes: [], edges: [], remediationPaths: [] };
+      var $ = function (id) { return document.getElementById(id); };
+
+      // File protocol banner
+      var fileBanner = $('file-banner');
+      fileBanner.hidden = !core.isFileProtocol();
+      $('dismiss-banner').addEventListener('click', function () { fileBanner.hidden = true; });
+
+      // Populate chapter filter
+      var chSelect = $('search-chapter');
+      chapters.forEach(function (c) {
+        chSelect.add(new Option(c.chapter + '장 · ' + c.title, String(c.chapter)));
+      });
+
+      var selectedNodeId = conceptMap.nodes.length ? conceptMap.nodes[conceptMap.nodes.length - 2].id : null;
+      var mapFilter = 'all';
+      var selectedRemTag = (conceptMap.remediationPaths[0] && conceptMap.remediationPaths[0].tag) || 'sign_right_hand';
+
+      function renderDashboard() {
+        var state = core.loadState();
+        var summary = core.getDashboardSummary(state, indexItems);
+
+        $('kpi-studied').textContent = summary.studiedCount + ' / ' + summary.totalSections;
+        $('kpi-due').textContent = String(summary.dueCount);
+        $('kpi-overconfident').textContent = String(summary.overconfidentWrongTotal);
+        var rate = summary.interleavingAttempts > 0
+          ? Math.round((summary.interleavingCorrect / summary.interleavingAttempts) * 100)
+          : 0;
+        $('kpi-interleave').textContent = rate + '% (' + summary.interleavingCorrect + '/' + summary.interleavingAttempts + ')';
+
+        // Continue button target
+        var continueBtn = $('continue-btn');
+        if (summary.dueQueue.length > 0) {
+          continueBtn.href = summary.dueQueue[0].href;
+          continueBtn.textContent = '우선 복습: ' + summary.dueQueue[0].chapter + '.' + summary.dueQueue[0].sectionNumber + ' ' + summary.dueQueue[0].title + ' →';
+        } else {
+          var nextUnstudied = indexItems.find(function (item) {
+            var r = state.sections[item.sectionId];
+            return !r || r.attempts === 0;
+          });
+          if (nextUnstudied) {
+            continueBtn.href = nextUnstudied.href;
+            continueBtn.textContent = '이어서 학습: ' + nextUnstudied.chapter + '.' + nextUnstudied.sectionNumber + ' ' + nextUnstudied.title + ' →';
+          }
+        }
+
+        // Misconception summary pills -> jump to remediation path
+        var tagWrap = $('misconception-summary');
+        tagWrap.replaceChildren();
+        if (summary.topTags.length === 0) {
+          var cleanPill = document.createElement('span');
+          cleanPill.className = 'tag-pill';
+          cleanPill.textContent = '누적된 취약 오개념 태그 없음';
+          tagWrap.appendChild(cleanPill);
+        } else {
+          summary.topTags.forEach(function (entry) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'tag-pill is-warn';
+            btn.textContent = entry.label + ' (' + entry.count + '회) · 회복 코스 보기';
+            btn.addEventListener('click', function () {
+              selectedRemTag = entry.tag;
+              renderRemediation();
+              $('remediation').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+            tagWrap.appendChild(btn);
+          });
+        }
+
+        // Review queue
+        var queueEl = $('review-queue');
+        queueEl.replaceChildren();
+        $('queue-count').textContent = summary.dueQueue.length + '건';
+        if (summary.dueQueue.length === 0) {
+          var empty = document.createElement('p');
+          empty.style.color = 'var(--dim)';
+          empty.textContent = '아직 복습 대기 중인 절이 없습니다. 각 장에서 예측 → 실험을 완료하면 1·3·7·14일 간격으로 자동 등록됩니다.';
+          queueEl.appendChild(empty);
+        } else {
+          summary.dueQueue.slice(0, 8).forEach(function (q) {
+            var a = document.createElement('a');
+            a.className = 'queue-item';
+            a.href = q.href;
+
+            var left = document.createElement('div');
+            var title = document.createElement('strong');
+            title.textContent = q.chapter + '.' + q.sectionNumber + ' ' + q.title;
+            left.appendChild(title);
+
+            var right = document.createElement('div');
+            right.className = 'queue-meta';
+            if (q.overconfidentWrongCount > 0) {
+              var wPill = document.createElement('span');
+              wPill.className = 'tag-pill is-warn';
+              wPill.textContent = '과신 오답 ' + q.overconfidentWrongCount + '회';
+              right.appendChild(wPill);
+            }
+            var dPill = document.createElement('span');
+            dPill.className = 'tag-pill ' + (q.isDue ? 'is-warn' : 'is-accent');
+            dPill.textContent = q.isDue ? '오늘 복습' : ('간격 ' + q.intervalDays + '일');
+            right.appendChild(dPill);
+
+            a.append(left, right);
+            queueEl.appendChild(a);
+          });
+        }
+
+        // Chapter cards
+        var chGrid = $('chapter-grid');
+        chGrid.replaceChildren();
+        chapters.forEach(function (c) {
+          var stat = summary.chapterStats[c.chapter] || { studied: 0, total: c.sectionCount, due: 0 };
+          var pct = stat.total > 0 ? Math.round((stat.studied / stat.total) * 100) : 0;
+
+          var card = document.createElement('a');
+          card.className = 'chapter-card';
+          card.href = c.fileName;
+
+          var top = document.createElement('div');
+          top.className = 'chapter-card-top';
+          var chLabel = document.createElement('span');
+          chLabel.textContent = c.chapter + '장 · ' + (c.engine === 'canvas' ? 'Canvas 3D' : 'SVG');
+          var countLabel = document.createElement('span');
+          countLabel.textContent = stat.studied + ' / ' + stat.total + '절';
+          top.append(chLabel, countLabel);
+
+          var name = document.createElement('strong');
+          name.textContent = c.title;
+
+          var track = document.createElement('div');
+          track.className = 'progress-track';
+          var fill = document.createElement('div');
+          fill.className = 'progress-fill';
+          fill.style.width = pct + '%';
+          track.appendChild(fill);
+
+          card.append(top, name, track);
+          chGrid.appendChild(card);
+        });
+
+        renderConceptMap();
+        renderRemediation();
+      }
+
+      function renderConceptMap() {
+        var svg = $('concept-map-svg');
+        var detail = $('concept-detail');
+        if (!svg || !detail || !conceptMap.nodes.length) return;
+
+        var state = core.loadState();
+        var now = Date.now();
+        var nodeMap = {};
+        conceptMap.nodes.forEach(function (n) { nodeMap[n.id] = n; });
+        var selected = nodeMap[selectedNodeId] || conceptMap.nodes[0];
+        selectedNodeId = selected.id;
+
+        var connectedSet = new Set([selected.id]);
+        var prereqNodes = [];
+        var nextNodes = [];
+        var dualNodes = [];
+
+        conceptMap.edges.forEach(function (e) {
+          if (e.from === selected.id || e.to === selected.id) {
+            connectedSet.add(e.from);
+            connectedSet.add(e.to);
+            if (e.type === 'prerequisite') {
+              if (e.to === selected.id && nodeMap[e.from]) prereqNodes.push({ node: nodeMap[e.from], label: e.label });
+              if (e.from === selected.id && nodeMap[e.to]) nextNodes.push({ node: nodeMap[e.to], label: e.label });
+            } else if (e.type === 'duality') {
+              var other = e.from === selected.id ? nodeMap[e.to] : nodeMap[e.from];
+              if (other) dualNodes.push({ node: other, label: e.pairLabel });
+            }
+          }
+        });
+
+        var boxW = 164, boxH = 56;
+        var svgNs = 'http://www.w3.org/2000/svg';
+        svg.replaceChildren();
+
+        // Column headers
+        var cols = [
+          [95, '1장 · 벡터/연산'],
+          [300, '원천 → 장 법칙'],
+          [510, '포텐셜 · 에너지'],
+          [720, '매질 · 소자'],
+          [935, '9장 · 맥스웰 통합'],
+          [1110, '파동 전파']
+        ];
+        cols.forEach(function (c) {
+          var t = document.createElementNS(svgNs, 'text');
+          t.setAttribute('x', String(c[0]));
+          t.setAttribute('y', '24');
+          t.setAttribute('text-anchor', 'middle');
+          t.setAttribute('fill', '#4a5e5c');
+          t.setAttribute('font-size', '11');
+          t.setAttribute('font-weight', '700');
+          t.textContent = c[1];
+          svg.appendChild(t);
+        });
+
+        // Defs arrow marker
+        var defs = document.createElementNS(svgNs, 'defs');
+        defs.innerHTML = '<marker id="cm-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#7d9690"/></marker>';
+        svg.appendChild(defs);
+
+        // Edges
+        conceptMap.edges.forEach(function (e) {
+          var a = nodeMap[e.from];
+          var b = nodeMap[e.to];
+          if (!a || !b) return;
+          var isConn = (e.from === selected.id || e.to === selected.id);
+          var line = document.createElementNS(svgNs, 'path');
+          var d;
+          if (e.type === 'duality') {
+            var cx = Math.min(a.x, b.x) - 36;
+            d = 'M ' + a.x + ' ' + a.y + ' Q ' + cx + ' ' + ((a.y + b.y) / 2) + ' ' + b.x + ' ' + b.y;
+          } else {
+            var x1 = a.x + boxW * 0.45, x2 = b.x - boxW * 0.48;
+            if (Math.abs(a.x - b.x) < 10) {
+              d = 'M ' + a.x + ' ' + (a.y + boxH * 0.5) + ' L ' + b.x + ' ' + (b.y - boxH * 0.5);
+            } else {
+              var mx = (x1 + x2) / 2;
+              d = 'M ' + x1 + ' ' + a.y + ' C ' + mx + ' ' + a.y + ', ' + mx + ' ' + b.y + ', ' + x2 + ' ' + b.y;
+            }
+          }
+          line.setAttribute('d', d);
+          var cls = e.type === 'duality' ? 'cm-duality' : 'cm-edge';
+          if (isConn) cls += ' is-highlight';
+          else if (mapFilter === 'duality' && e.type !== 'duality') cls += ' is-dimmed';
+          else if (mapFilter !== 'duality') cls += ' is-dimmed';
+          line.setAttribute('class', cls);
+          if (e.type === 'prerequisite') line.setAttribute('marker-end', 'url(#cm-arrow)');
+          svg.appendChild(line);
+        });
+
+        // Nodes
+        conceptMap.nodes.forEach(function (n) {
+          var rec = state.sections[n.sectionId];
+          var isDue = rec && rec.attempts > 0 && ((rec.nextReviewAt > 0 && now >= rec.nextReviewAt) || rec.overconfidentWrongCount > 0);
+          var isStudied = rec && rec.attempts > 0 && !isDue;
+          var hasDuality = conceptMap.edges.some(function (e) {
+            return e.type === 'duality' && (e.from === n.id || e.to === n.id);
+          });
+
+          var g = document.createElementNS(svgNs, 'g');
+          var cls = 'cm-node';
+          if (isDue) cls += ' is-due';
+          else if (isStudied) cls += ' is-studied';
+          if (n.id === selected.id) cls += ' is-selected';
+
+          if (mapFilter === 'duality' && !hasDuality && !connectedSet.has(n.id)) cls += ' is-dimmed';
+          if (mapFilter === 'focus' && isStudied && n.id !== selected.id) cls += ' is-dimmed';
+
+          g.setAttribute('class', cls);
+          g.setAttribute('tabindex', '0');
+          g.setAttribute('role', 'button');
+          g.setAttribute('aria-label', n.label + ' (' + n.shortFormula + ')');
+
+          var rect = document.createElementNS(svgNs, 'rect');
+          rect.setAttribute('x', String(n.x - boxW / 2));
+          rect.setAttribute('y', String(n.y - boxH / 2));
+          rect.setAttribute('width', String(boxW));
+          rect.setAttribute('height', String(boxH));
+
+          var title = document.createElementNS(svgNs, 'text');
+          title.setAttribute('x', String(n.x));
+          title.setAttribute('y', String(n.y - 5));
+          title.setAttribute('text-anchor', 'middle');
+          title.setAttribute('class', 'cm-title');
+          title.textContent = n.label;
+
+          var sub = document.createElementNS(svgNs, 'text');
+          sub.setAttribute('x', String(n.x));
+          sub.setAttribute('y', String(n.y + 14));
+          sub.setAttribute('text-anchor', 'middle');
+          sub.setAttribute('class', 'cm-sub');
+          sub.textContent = n.shortFormula;
+
+          g.append(rect, title, sub);
+          var pick = function () {
+            selectedNodeId = n.id;
+            renderConceptMap();
+          };
+          g.addEventListener('click', pick);
+          g.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Enter' || ev.key === ' ') {
+              ev.preventDefault();
+              pick();
+            }
+          });
+          svg.appendChild(g);
+        });
+
+        // Detail panel
+        detail.replaceChildren();
+        var badgeInfo = core.formatStatusBadge(state.sections[selected.sectionId]);
+        var head = document.createElement('div');
+        head.className = 'panel-card-head';
+        var h3 = document.createElement('h3');
+        h3.textContent = selected.chapter + '.' + selected.sectionNumber + ' ' + selected.label;
+        var stPill = document.createElement('span');
+        stPill.className = 'tag-pill ' + (badgeInfo.cls === 'is-due' ? 'is-warn' : badgeInfo.cls === 'is-mastered' ? 'is-accent' : '');
+        stPill.textContent = badgeInfo.text;
+        head.append(h3, stPill);
+
+        var formulaWrap = document.createElement('div');
+        formulaWrap.className = 'formula-box';
+        if (mathEngine) {
+          formulaWrap.innerHTML = mathEngine.renderFormulaHTML(selected.shortFormula, selected.sectionId);
+        } else {
+          formulaWrap.textContent = selected.shortFormula;
+        }
+
+        var sumP = document.createElement('p');
+        sumP.style.fontSize = 'var(--text-sm)';
+        sumP.textContent = selected.summary;
+
+        var list = document.createElement('div');
+        list.className = 'cm-detail-list';
+
+        function addLinks(titleText, entries, isDuality) {
+          if (!entries.length) return;
+          var label = document.createElement('small');
+          label.style.color = 'var(--dim)';
+          label.style.fontWeight = '700';
+          label.textContent = titleText;
+          var row = document.createElement('div');
+          row.className = 'concept-links-row';
+          entries.forEach(function (item) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'concept-chip' + (isDuality ? ' is-duality' : '');
+            btn.textContent = item.node.label + (item.label ? ' · ' + item.label : '');
+            btn.addEventListener('click', function () {
+              selectedNodeId = item.node.id;
+              renderConceptMap();
+            });
+            row.appendChild(btn);
+          });
+          list.append(label, row);
+        }
+
+        addLinks('정전기 ↔ 정자기 대칭 쌍', dualNodes, true);
+        addLinks('선수 개념', prereqNodes, false);
+        addLinks('이어지는 개념', nextNodes, false);
+
+        var openBtn = document.createElement('a');
+        openBtn.className = 'btn-inline btn-primary';
+        openBtn.href = selected.href;
+        openBtn.textContent = selected.sectionTitle + ' 시뮬레이션 열기 →';
+
+        detail.append(head, formulaWrap, sumP, list, openBtn);
+      }
+
+      document.querySelectorAll('.map-filter').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          mapFilter = btn.dataset.filter;
+          document.querySelectorAll('.map-filter').forEach(function (b) {
+            b.setAttribute('aria-pressed', String(b === btn));
+          });
+          renderConceptMap();
+        });
+      });
+
+      function renderRemediation() {
+        var tabsEl = $('remediation-tabs');
+        var bodyEl = $('remediation-body');
+        var paths = conceptMap.remediationPaths || [];
+        if (!tabsEl || !bodyEl || !paths.length) return;
+
+        var summary = core.getDashboardSummary(core.loadState(), indexItems);
+        var countByTag = {};
+        summary.topTags.forEach(function (t) { countByTag[t.tag] = t.count; });
+
+        tabsEl.replaceChildren();
+        paths.forEach(function (rp) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-inline';
+          btn.setAttribute('role', 'tab');
+          btn.setAttribute('aria-pressed', String(rp.tag === selectedRemTag));
+          var cnt = countByTag[rp.tag] || 0;
+          btn.textContent = (core.TAG_LABELS[rp.tag] || rp.title) + (cnt > 0 ? ' (' + cnt + '회)' : '');
+          btn.addEventListener('click', function () {
+            selectedRemTag = rp.tag;
+            renderRemediation();
+          });
+          tabsEl.appendChild(btn);
+        });
+
+        var active = paths.find(function (p) { return p.tag === selectedRemTag; }) || paths[0];
+        bodyEl.replaceChildren();
+
+        var desc = document.createElement('p');
+        desc.style.fontSize = 'var(--text-sm)';
+        desc.style.color = 'var(--dim)';
+        desc.textContent = active.summary;
+
+        var grid = document.createElement('div');
+        grid.className = 'remediation-steps';
+
+        active.steps.forEach(function (st) {
+          var card = document.createElement('div');
+          card.className = 'remediation-step';
+          var label = document.createElement('small');
+          label.textContent = st.stepLabel;
+          var title = document.createElement('strong');
+          title.textContent = st.chapter + '.' + st.sectionNumber + ' ' + st.sectionTitle;
+          var reason = document.createElement('p');
+          reason.style.fontSize = 'var(--text-sm)';
+          reason.textContent = st.reason;
+          var link = document.createElement('a');
+          link.className = 'btn-inline';
+          link.href = st.href;
+          link.textContent = '시뮬레이션 열기 →';
+          card.append(label, title, reason, link);
+          grid.appendChild(card);
+        });
+
+        // Step 3: Interleaving verification question
+        var ilCard = document.createElement('div');
+        ilCard.className = 'remediation-step';
+        var ilLabel = document.createElement('small');
+        ilLabel.textContent = '3단계 · 교차학습 확인 문항';
+        var ilTitle = document.createElement('strong');
+        ilTitle.textContent = '장 번호 없이 실전 판별 (' + active.checkInterleavingId.toUpperCase() + ')';
+        var ilReason = document.createElement('p');
+        ilReason.style.fontSize = 'var(--text-sm)';
+        ilReason.textContent = '위 두 실험으로 원리를 재정렬한 뒤, 블라인드 교차학습 문항으로 전이 여부를 최종 확인합니다.';
+        var ilBtn = document.createElement('button');
+        ilBtn.type = 'button';
+        ilBtn.className = 'btn-inline btn-primary';
+        ilBtn.textContent = '확인 문항 바로 풀기 ↑';
+        ilBtn.addEventListener('click', function () {
+          var targetIdx = interleaving.findIndex(function (x) { return x.id === active.checkInterleavingId; });
+          if (targetIdx >= 0) {
+            selectInterleaving(targetIdx);
+            $('interleaving-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+        ilCard.append(ilLabel, ilTitle, ilReason, ilBtn);
+        grid.appendChild(ilCard);
+
+        bodyEl.append(desc, grid);
+      }
+
+      // Unified search & formula sheet filter
+      function renderSearch() {
+        var query = ($('search-query').value || '').trim().toLowerCase();
+        var chFilter = $('search-chapter').value;
+        var formulaOnly = $('filter-formula').checked;
+        var frameOnly = $('filter-frame').checked;
+
+        var matches = indexItems.filter(function (item) {
+          if (chFilter !== 'all' && String(item.chapter) !== chFilter) return false;
+          if (frameOnly && !item.hasFrame) return false;
+          if (!query) return true;
+          var haystack = [
+            item.chapter + '.' + item.sectionNumber,
+            item.chapterTitle,
+            item.title,
+            item.formula,
+            (item.terms || []).join(' ')
+          ].join(' ').toLowerCase();
+          return haystack.indexOf(query) !== -1;
+        });
+
+        $('search-count').textContent = matches.length + '절';
+        var container = $('search-results');
+        container.replaceChildren();
+
+        if (matches.length === 0) {
+          var none = document.createElement('p');
+          none.style.color = 'var(--dim)';
+          none.textContent = '조건에 맞는 절이 없습니다.';
+          container.appendChild(none);
+          return;
+        }
+
+        matches.forEach(function (item) {
+          var a = document.createElement('a');
+          a.className = 'formula-item';
+          a.href = item.href;
+
+          var top = document.createElement('div');
+          top.className = 'formula-meta';
+          var title = document.createElement('strong');
+          title.style.color = 'var(--ink)';
+          title.textContent = item.chapter + '.' + item.sectionNumber + ' ' + item.title;
+          top.appendChild(title);
+
+          if (!formulaOnly) {
+            var chSpan = document.createElement('span');
+            chSpan.textContent = '· ' + item.chapterTitle;
+            top.appendChild(chSpan);
+          }
+          if (item.hasFrame) {
+            var fPill = document.createElement('span');
+            fPill.className = 'tag-pill is-accent';
+            fPill.textContent = '4칸 프레임';
+            top.appendChild(fPill);
+          }
+
+          var code = document.createElement('div');
+          code.className = 'em-math-wrap';
+          if (mathEngine) {
+            code.innerHTML = mathEngine.renderFormulaHTML(item.formula, item.sectionId);
+          } else {
+            var rawCode = document.createElement('code');
+            rawCode.textContent = item.formula;
+            code.appendChild(rawCode);
+          }
+          a.append(top, code);
+
+          if (!formulaOnly && item.terms && item.terms.length) {
+            var terms = document.createElement('div');
+            terms.className = 'formula-meta';
+            terms.textContent = '용어: ' + item.terms.join(' · ');
+            a.appendChild(terms);
+          }
+          container.appendChild(a);
+        });
+      }
+
+      $('search-query').addEventListener('input', renderSearch);
+      $('search-chapter').addEventListener('change', renderSearch);
+      $('filter-formula').addEventListener('change', renderSearch);
+      $('filter-frame').addEventListener('change', renderSearch);
+
+      // Interleaving 20-item challenge
+      var ilIndex = 0;
+      var ilChoice = null;
+      var ilConf = 'unsure';
+      var ilChecked = false;
+
+      function renderInterleaving() {
+        var item = interleaving[ilIndex];
+        if (!item) return;
+        var st = core.loadState();
+        var rec = st.interleaving && st.interleaving.attempts ? st.interleaving.attempts[item.id] : null;
+
+        $('il-counter').textContent = '문항 ' + (ilIndex + 1) + ' / ' + interleaving.length;
+        $('il-history').textContent = rec
+          ? ('풀이 ' + rec.attempts + '회 · 최근 ' + (rec.lastCorrect ? '정답' : '오답'))
+          : '미풀이';
+        $('il-prompt').textContent = item.prompt;
+
+        var optWrap = $('il-options');
+        optWrap.replaceChildren();
+        item.choices.forEach(function (label, idx) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-inline';
+          btn.disabled = ilChecked;
+          btn.textContent = label;
+          btn.setAttribute('aria-pressed', String(ilChoice === idx));
+          btn.addEventListener('click', function () {
+            ilChoice = idx;
+            renderInterleaving();
+          });
+          optWrap.appendChild(btn);
+        });
+
+        var confWrap = $('il-confidence');
+        confWrap.replaceChildren();
+        [['sure', '확실함'], ['unsure', '애매함'], ['guess', '추측']].forEach(function (pair) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-inline';
+          btn.disabled = ilChecked;
+          btn.textContent = pair[1];
+          btn.setAttribute('aria-pressed', String(ilConf === pair[0]));
+          btn.addEventListener('click', function () {
+            ilConf = pair[0];
+            renderInterleaving();
+          });
+          confWrap.appendChild(btn);
+        });
+
+        var jump = $('il-jump');
+        var fb = $('il-feedback');
+        if (ilChecked) {
+          var isOk = ilChoice === item.correct;
+          fb.textContent = (isOk ? '정답입니다. ' : '오답입니다. ') + item.explanation;
+          fb.classList.toggle('is-wrong', !isOk);
+          var linked = indexItems.find(function (x) { return x.sectionId === item.sectionId; });
+          if (linked) {
+            jump.href = linked.href;
+            jump.hidden = false;
+          }
+        } else {
+          fb.textContent = '';
+          fb.classList.remove('is-wrong');
+          jump.hidden = true;
+        }
+      }
+
+      function selectInterleaving(nextIdx) {
+        ilIndex = (nextIdx + interleaving.length) % interleaving.length;
+        ilChoice = null;
+        ilChecked = false;
+        renderInterleaving();
+      }
+
+      $('il-prev').addEventListener('click', function () { selectInterleaving(ilIndex - 1); });
+      $('il-next').addEventListener('click', function () { selectInterleaving(ilIndex + 1); });
+      $('il-random').addEventListener('click', function () {
+        var r = Math.floor(Math.random() * interleaving.length);
+        if (interleaving.length > 1 && r === ilIndex) r = (r + 1) % interleaving.length;
+        selectInterleaving(r);
+      });
+
+      $('il-submit').addEventListener('click', function () {
+        if (ilChoice === null || ilChecked) return;
+        var item = interleaving[ilIndex];
+        var isOk = ilChoice === item.correct;
+        ilChecked = true;
+        core.saveInterleavingAttempt({
+          itemId: item.id,
+          sectionId: item.sectionId,
+          isCorrect: isOk,
+          confidence: ilConf,
+          tag: item.tag
+        });
+        renderInterleaving();
+        renderDashboard();
+      });
+
+      // Backup & reset controls
+      core.wireBackupControls({
+        exportBtn: $('backup-export'),
+        importBtn: $('backup-import'),
+        importInput: $('backup-file'),
+        statusEl: $('backup-status'),
+        onImport: function () {
+          renderDashboard();
+          renderInterleaving();
+        }
+      });
+
+      $('reset-progress').addEventListener('click', function () {
+        if (!window.confirm('이 브라우저에 저장된 학습 진도와 복습 기록을 모두 초기화할까요?')) return;
+        core.saveState(core.defaultState());
+        $('backup-status').textContent = '기록을 초기화했습니다.';
+        $('backup-status').classList.remove('is-error');
+        renderDashboard();
+        renderInterleaving();
+      });
+
+      renderDashboard();
+      renderSearch();
+      renderInterleaving();
+    })();
+  </script>
+</body>
+</html>

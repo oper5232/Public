@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="ko" data-chapter="08"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자기력과 자성체, 그리고 인덕턴스 · 전기자기학 복습 노트</title><meta name="theme-color" content="#123a3b">
+<link rel="stylesheet" href="core/design-tokens.css">
+<link rel="stylesheet" href="core/book-shell.css">
+<link rel="stylesheet" href="chapter-menu.css">
+<script src="chapter-menu.js" defer></script>
+</head><body>
+<header><div class="mast"><button id="book-toggle" type="button" hidden aria-label="전체 장 목차 열기" aria-haspopup="dialog" aria-controls="book-chapters" aria-expanded="false"><span class="book-burger" aria-hidden="true"></span>목차</button><span class="brand">전기자기학 복습 노트</span><nav class="chapter-step" aria-label="앞뒤 장 이동"><a rel="prev" href="chapter-07.html" aria-label="이전 장, 7장 정상자계" title="7장 정상자계">← 7장<span class="chapter-name"> 정상자계</span></a><a rel="next" href="chapter-09.html" aria-label="다음 장, 9장 시간에 따라 변하는 전자계와 맥스웰 방정식" title="9장 시간에 따라 변하는 전자계와 맥스웰 방정식">9장<span class="chapter-name"> 시간에 따라 변하는 전자계와 맥스웰 방정식</span> →</a></nav></div></header>
+<div class="shell"><aside class="rail"><h2>8장 · 자기력과 자성체, 그리고 인덕턴스</h2><nav id="nav" aria-label="8장 목차"></nav></aside><main>
+<label class="mobile">8장 목차 <select id="jump"></select></label><p id="sectionNo" class="chapter"></p><h1 id="heading"></h1><p id="intro" class="intro"></p>
+<div class="studio"><section class="panel"><div class="labhead"><h2 id="labTitle"></h2><select id="mode" aria-label="실험 조건" hidden></select></div>
+<div class="scene"><svg id="diagram" viewBox="0 0 480 235" role="img"></svg></div><div class="camera" id="camera" hidden><label for="tilt">3D 시점 높이</label><input id="tilt" type="range" min="15" max="72" value="33"><output id="tiltValue" for="tilt">33°</output></div><div id="metrics" class="metrics"></div>
+<div class="control" id="scrubber" hidden><label for="scrub" id="scrubLabel"></label><input type="range" id="scrub" min="0" max="100" value="0"><button id="motionControl" class="motionControl" type="button"></button></div></section>
+<section class="panel guide"><div class="phase" id="phase"></div><h2 id="ask"></h2><p id="cue"></p><div class="options" id="options"></div><p id="feedback" aria-live="polite" class="feedback"></p><div class="playback"><button class="primary" id="action"></button><button id="restart" hidden>처음부터</button></div></section></div>
+<div class="reading"><section><h2>개념과 용어</h2><dl id="terms"></dl></section><section><h2>그림에서 식으로</h2><p class="formula" id="formula"></p><div id="explain"></div></section></div>
+<section class="quiz"><h3>스스로 확인하기</h3><p id="review"></p><details id="solution"><summary>풀이 보기</summary><p id="answer"></p></details></section><nav class="next"><a id="prev"></a><a id="next"></a></nav></main></div>
+<script>
+const lessons=[
+  {title:'운동하는 전하에 작용하는 힘',spatial:true,lab:'같은 속도로 출발한 두 부호의 전하',modes:['양전하','음전하'],
+   intro:'자기장 속으로 입자를 옆으로 쏘면 궤적이 휘어집니다. 힘이 계속 작용하는데도 속력이 그대로인 이유를 속도와 힘의 화살표에서 찾아보세요.',
+   ask:'입자가 반 바퀴 도는 동안 속력은?',choices:['증가','일정','감소'],correct:1,cue:'질량 1.67 × 10⁻²⁷ kg, 전하량 크기 1.60 × 10⁻¹⁹ C인 모형 입자입니다. +z 방향 0.10 T의 균일장에 속도 100 km/s로 수직 입사시킵니다. 전기장은 0입니다.',
+   result:'속도는 매 순간 궤도의 접선, 자기력은 중심 방향입니다. 서로 수직이므로 자기력이 한 일은 0이고 속력은 그대로입니다.',scrub:'궤도를 따라 지난 시간',
+   terms:[['로런츠 힘','전하 q가 받는 전기력과 자기력의 합입니다. 자기력의 방향은 오른손으로 v에서 B로 굽혀 구하고, 음전하는 그 반대 방향입니다.'],['속력과 속도','속력은 속도 벡터의 크기입니다. 힘이 속도에 수직이면 운동 방향은 바뀌어도 운동에너지는 일정합니다.']],
+   formula:'F = q(E + v × B)     r = mv⊥/(|q|B)',
+   body:['입사 순간 v가 +x, B가 +z이면 v × B는 −y입니다. 전하 부호만 뒤집어 실험하면 같은 출발점에서 반대쪽으로 휩니다. 이 비교에서는 두 입자의 질량도 같습니다.','자기력의 크기 |q|vB를 원운동의 구심력 mv²/r와 같게 놓으면 이 궤도의 반지름은 약 1.04 cm입니다. B에 평행한 속도 성분도 있다면 그 성분은 유지되어 궤적이 나선이 됩니다.'],
+   quiz:'속도 전부가 B와 평행하면 입자는 어떤 길을 갈까요?',ans:'v × B = 0이므로 다른 힘이 없는 한 처음 속도로 직진합니다.'},
+  {title:'미소전류소에 작용하는 힘',spatial:true,lab:'자기장 속 직선 도선의 각도 바꾸기',modes:['정방향 전류','역방향 전류'],
+   intro:'한 전하가 받는 힘을 도선 구간의 전하들에 대해 더하면 전류가 흐르는 도선의 힘을 얻습니다. 같은 전류라도 도선의 방향을 바꾸면 힘이 달라집니다.',
+   ask:'도선과 B가 평행한 상태에서 수직으로 돌리면 힘의 크기는?',choices:['증가','일정','감소'],correct:0,cue:'균일한 +z 방향 자속밀도 0.20 T, 유효 도선 길이 10 cm, 전류 크기 2 A입니다. 표시한 구간만 계산하며 왕복 회로의 나머지는 그림에서 생략했습니다.',
+   result:'평행할 때 0이던 힘이 수직일 때 40 mN이 됩니다. 전류 방향을 뒤집으면 같은 크기의 힘이 반대쪽으로 작용합니다.',scrub:'도선 축과 B 사이의 각',
+   terms:[['미소전류소 I dℓ','관습적 전류 방향의 작은 길이 벡터에 전류를 곱한 양입니다. 실제 회로의 한 구간을 나타냅니다.'],['유효 길이','균일장 속 직선 구간에서 힘 크기에 기여하는 수직 투영은 ℓ sin θ입니다. 굽은 도선이나 불균일장에서는 구간별 힘을 적분합니다.']],
+   formula:'dF = I dℓ × B     |F| = IℓB sin θ',
+   body:['도선 속 전하에 작용하는 자기력이 도체에 전달됩니다. 연속 분포에서는 단위 부피당 힘 J × B를 적분하고, 가는 도선에서는 단면을 적분하여 I dℓ × B를 얻습니다.','정방향 도선이 +x를 향할 때 +z 자기장과의 외적은 −y입니다. 30°에서는 20 mN, 90°에서는 40 mN입니다. 그림의 각도는 도선 축의 회전량입니다.'],
+   quiz:'자기장이 두 배, 도선 길이가 절반이 되고 각도와 전류가 같으면 힘은?',ans:'IℓB sin θ에서 ℓB의 곱이 같으므로 힘의 크기도 같습니다.'},
+  {title:'미소전류소 사이에 작용하는 힘',lab:'두 평행 도선 사이의 인력과 척력',modes:['같은 방향 전류','반대 방향 전류'],
+   intro:'첫째 도선이 둘째 도선 위치에 자계를 만들고, 그 장이 둘째 도선의 전류에 힘을 줍니다. 두 도선 사이의 거리를 넓히면서 두 단계를 따로 읽어 보세요.',
+   ask:'두 도선의 중심 간격을 두 배로 하면 단위 길이당 힘은?',choices:['두 배','그대로','절반'],correct:2,cue:'진공 속 매우 긴 평행 도선의 단면입니다. 왼쪽 전류는 화면 밖으로 4 A, 오른쪽은 2 A입니다. ⊙는 화면 밖, ⊗는 화면 안 방향입니다.',
+   result:'간격이 2 cm에서 4 cm로 늘면 상대 도선이 만든 장과 단위 길이당 힘은 모두 절반입니다. 같은 방향 전류는 끌어당기고 반대 방향 전류는 밀어냅니다.',scrub:'도선 중심 간격',
+   terms:[['상대 도선의 장','다른 전류소가 만드는 dB는 비오–사바르 법칙으로 구합니다. 한 도선이 다른 도선에서 받는 힘에는 상대 도선 전체가 만든 장을 사용합니다.'],['단위 길이당 힘','긴 균일 구간에서 힘을 길이로 나눈 값이며 단위는 N/m입니다.']],
+   formula:'d²F₂₁ = I₂ dℓ₂ × dB₁     B₁ = μ₀I₁/(2πd)     |F₂|/ℓ = I₂B₁',
+   body:['왼쪽 전류가 화면 밖을 향하면 오른쪽 도선 위치의 B₁은 화면 위쪽입니다. 오른쪽 전류도 화면 밖이면 I₂ dℓ₂ × B₁은 왼쪽을 향합니다.','첫 도선의 모든 미소전류소가 만드는 장을 합친 결과가 B₁입니다. 2 cm에서 B₁ = 40 µT이고 |F₂|/ℓ = 80 µN/m입니다. 이 값은 충분히 긴 직선 구간에 해당합니다.'],
+   quiz:'두 도선의 전류를 동시에 반대로 바꾸면 인력은 척력이 될까요?',ans:'두 전류의 곱 부호가 같게 유지되어 인력도 유지됩니다. 한쪽 전류만 뒤집을 때 힘 방향이 뒤집힙니다.'},
+  {title:'폐회로에 작용하는 힘과 회전력',spatial:true,lab:'모터 코일의 법선과 회전력',
+   intro:'균일장에 놓인 코일 양쪽에는 서로 반대인 힘이 작용합니다. 합력이 0이어도 힘의 작용선이 떨어져 있어 코일을 돌릴 수 있습니다.',
+   ask:'코일의 자기모멘트가 B와 나란해지면 회전력은?',choices:['최대','절반','0'],correct:2,cue:'한 변 5 cm, 20회 감은 정사각 코일에 2 A를 흘립니다. 0.10 T의 균일장 속에서 코일 자세를 90°에서 0°까지 바꿉니다. 각 자세의 토크를 비교하는 실험입니다.',
+   result:'서로 반대인 두 힘은 남아 있어도, 정렬된 자세에서는 두 힘이 만드는 회전 효과가 상쇄됩니다. 토크는 10 mN·m에서 0으로 줄어듭니다.',scrub:'자기모멘트와 장 사이의 각',
+   terms:[['자기쌍극자모멘트 m','N회 권선의 경우 m = NIA n̂입니다. 전류를 따라 오른손 손가락을 감으면 엄지가 면 법선과 모멘트 방향입니다.'],['회전력 τ','토크라고도 합니다. 기준점에 대한 r × F의 합으로 구하며 단위는 N·m입니다.']],
+   formula:'F합 = I ∮ dℓ × B = 0 (균일장)     τ = m × B',
+   body:['코일의 마주 보는 변의 전류는 반대이므로 균일장에서는 힘의 합이 0입니다. 떨어진 위치에서 서로 반대인 힘은 짝힘을 이루어 토크를 냅니다.','m = 20 × 2 × 0.05² = 0.10 A·m²입니다. 토크 크기는 mB sin θ이며, θ는 코일 면의 법선과 B 사이의 각입니다. 영구적인 모멘트의 위치에너지는 U = −m·B이므로 평행 자세가 안정합니다.'],
+   quiz:'코일 면이 B와 나란하면 토크는 얼마일까요?',ans:'이때 면 법선은 B에 수직이어서 θ = 90°이고 토크는 최대입니다.'},
+  {title:'자성체의 성질',lab:'자화 이력을 따라 B–H 곡선 한 바퀴 읽기',
+   intro:'철심을 한 방향으로 강하게 자화한 뒤 코일 전류를 0으로 줄여 봅니다. 전류가 만드는 H가 사라진 순간에도 재료에는 B가 남을 수 있습니다.',
+   ask:'양의 포화 부근에서 H를 처음 0으로 낮췄을 때 B는?',choices:['양수','0','음수'],correct:0,cue:'설명용 강자성체의 주 이력곡선입니다. +1000 A/m에서 −1000 A/m로 내린 뒤 되돌립니다. 슬라이더의 ¼과 ¾에서 같은 H = 0을 비교하세요.',
+   result:'첫 번째 H = 0에서 B는 +0.80 T이고, 반대쪽에서 돌아오면 −0.80 T입니다. 같은 H라도 어떤 경로로 도달했는지가 B를 결정합니다.',scrub:'이력곡선 진행률',
+   terms:[['자구와 포화','강자성체 내부에는 자기모멘트가 함께 정렬된 자구가 있습니다. 장을 걸면 자구벽이 움직이거나 모멘트가 회전하고, 대부분의 모멘트가 장 방향으로 정렬되면 자화가 포화에 접근합니다. 곡선 양 끝에서 같은 크기만큼 H를 더 바꿔 보세요. 가파른 구간에 비해 B의 변화가 작습니다.'],['잔류자속밀도와 보자력','포화 부근에서 H를 0으로 돌렸을 때의 B가 잔류자속밀도 Bᵣ입니다. 그 뒤 B를 0으로 돌리는 데 필요한 반대 방향 H의 크기가 이 곡선의 보자력 H꜀입니다.']],
+   formula:'Bᵣ = B(H = 0, 경로 지정)     주기당 손실/부피 = |∮ H dB|',
+   body:['반자성체는 유도된 자화가 외부 장과 반대이고, 상자성체는 약하게 같은 방향입니다. 강자성체는 자구 때문에 큰 자화와 비선형 응답, 이력을 보일 수 있습니다.','그림은 실제 시료 측정값 대신 개념을 보여 주는 예시 곡선입니다. 이 곡선에서 하강 중 H = −400 A/m이면 B = 0입니다. 저속 반복에서 이력곡선의 면적은 한 주기 동안 단위 부피당 소모된 에너지입니다.'],
+   quiz:'변압기 철심의 이력곡선이 좁으면 같은 운전 범위에서 어떤 이점이 있을까요?',ans:'같은 최대 자속밀도까지 자화할 때, 곡선이 둘러싼 면적이 작으면 철심이 한 주기에 이력으로 잃는 에너지도 작습니다. 철심 안에서는 변하는 자속이 고리 모양의 전류도 유도해 열을 냅니다. 얇은 철판을 서로 절연해 쌓으면 이 와전류가 흐를 고리의 크기가 제한되어 와전류손이 줄어듭니다.'},
+  {title:'자화 및 투자율',lab:'같은 H를 진공과 선형 자성체에 걸기',modes:['선형 재료 · μᵣ = 100','진공 · μᵣ = 1'],
+   intro:'코일이 만드는 H가 같아도 철심을 넣으면 B가 커질 수 있습니다. B를 자유전류가 정하는 H의 항과 재료의 자화 M의 항으로 나누어 읽어 보세요.',
+   ask:'선택한 매질에서 H = 200 A/m일 때 M/H는?',choices:['0','1','99'],correct:[2,0],cue:'시료 내부의 균일한 H를 0에서 200 A/m까지 높입니다. 선형·등방성 재료와 진공을 같은 축척에서 비교합니다.',
+   result:['χₘ = 99이므로 M = 19,800 A/m입니다. B = μ₀(H + M)는 같은 H를 건 진공 값의 100배입니다.','진공에서 자화 M은 0입니다. B는 μ₀H이므로 끝점에서 약 0.251 mT입니다.'],scrub:'시료 내부의 H',
+   terms:[['자화 M','단위 부피당 자기쌍극자모멘트의 벡터합입니다. 단위는 (A·m²)/m³ = A/m입니다.'],['자화율과 투자율','선형·등방성일 때 M = χₘH이고 μᵣ = 1 + χₘ입니다. 상대투자율 μᵣ는 무차원이며 투자율 μ = μ₀μᵣ의 단위는 H/m입니다.']],
+   formula:'B = μ₀(H + M)     M = χₘH     B = μ₀μᵣH',
+   body:['자유전류에 대한 암페어 법칙은 H로 표현하고, 힘과 자속은 B로 계산합니다. 두 물리량을 연결할 때 매질의 응답 M이 들어갑니다.','선형 예제에서는 B/H가 일정합니다. 8.5처럼 비선형·이력이 있는 경우에는 측정 경로와 동작점을 지정해야 하며, 작은 변화에는 그 지점의 기울기 dB/dH가 쓰입니다.'],
+   quiz:'자화율이 99인 선형 재료의 상대투자율은 왜 100일까요?',ans:'B = μ₀H + μ₀M에서 원래의 μ₀H 항도 포함되므로 1 + 99 = 100입니다.'},
+  {title:'자계의 경계조건',lab:'투자율이 달라지는 면에서 자속선 읽기',
+   intro:'서로 다른 두 재료가 만나는 면에 자속선이 비스듬히 들어옵니다. 경계에 수직인 B 성분과 경계를 따라가는 H 성분을 각각 추적해 보세요.',
+   ask:'자유 표면전류가 없는 경계에서 항상 이어지는 성분 쌍은?',choices:['B의 법선·H의 접선','B의 접선·H의 법선','모든 성분'],correct:0,cue:'아래 매질은 진공이고 위쪽 매질의 μᵣ를 1에서 5로 올립니다. 경계에 자유 표면전류가 없고 Bₙ = 0.10 mT, Hₜ = 50 A/m입니다.',
+   result:'Bₙ과 Hₜ는 그대로지만 위쪽의 Bₜ = μ₂Hₜ가 커집니다. 위쪽 자속선이 법선에서 더 멀어집니다.',scrub:'위쪽 상대투자율',
+   terms:[['법선·접선','법선은 경계면에 수직이고 접선은 경계면을 따라가는 방향입니다. 그림의 각도 θ는 법선에서부터 잽니다.'],['자유 표면전류 K','면 위를 따라 흐르는 자유전류를 단위 폭당 나타낸 양(A/m)입니다. K가 있으면 H의 접선 성분에 점프가 생길 수 있습니다.']],
+   formula:'n̂·(B₂ − B₁) = 0     n̂ × (H₂ − H₁) = K자유',
+   body:['경계에 걸친 얇은 원기둥에 ∇·B = 0을 적분하면 양쪽 Bₙ이 같습니다. 경계를 가로지르는 가는 직사각 경로에 주회법칙을 적용하면 K자유 = 0일 때 Hₜ가 같습니다. n̂은 1에서 2로 향합니다.','선형·등방성일 때 tan θ = Bₜ/Bₙ입니다. Bₙ과 Hₜ가 같은 상태에서 μ₂/μ₁가 5배이면 tan θ₂도 tan θ₁의 5배입니다. 화살표는 방향을 비교하기 위해 같은 길이로 그렸습니다.'],
+   quiz:'B의 법선 성분이 이어지면 H의 법선 성분도 항상 같을까요?',ans:'Bₙ이 같아도 Hₙ = Bₙ/μ이므로 투자율이 서로 다르면 Hₙ은 달라집니다.'},
+  {title:'자기회로',lab:'작은 공극이 철심 자속에 미치는 영향',
+   intro:'코일을 감은 철심에 머리카락 몇 가닥 두께의 공극을 넣습니다. 철심보다 훨씬 짧은 공기 구간이 전체 자속을 크게 바꿀 수 있는 이유를 살펴보세요.',
+   ask:'권선 전류를 고정하고 공극을 넓히면 자속은?',choices:['증가','일정','감소'],correct:2,cue:'200회 권선, 1 A, 철심 자로 길이 20 cm, 단면적 1 cm², 철심 μᵣ = 1000입니다. 같은 단면의 공극 하나를 0.20 mm에서 1.00 mm로 넓힙니다. 그림의 틈은 확대했습니다.',
+   result:'공극의 자기저항이 철심의 1배에서 5배로 커집니다. 전체 자기저항이 처음의 3배가 되어 자속은 약 62.83 µWb에서 20.94 µWb로 줄어듭니다.',scrub:'공극 길이',
+   terms:[['기자력 NI','권수 N과 전류 I의 곱입니다. 자로를 따른 H의 선적분에 해당하며 보통 A·turn으로 적습니다.'],['자기저항 ℛ','자로가 주어진 자속을 형성하는 데 필요한 기자력의 비입니다. 균일 단면에서는 ℓ/(μA), 단위는 A·turn/Wb입니다.']],
+   formula:'ℛ합 = ℓ철/(μ₀μᵣA) + g/(μ₀A)     Φ = NI/ℛ합',
+   body:['직렬 자로에서는 누설을 무시하면 두 구간의 자속 Φ가 같습니다. 암페어 법칙 NI = H철ℓ철 + H공기g에 각 구간의 H = Φ/(μA)를 대입하면 자기저항이 직렬로 더해집니다.','공극 0.20 mm는 철심 길이의 1/1000이지만 투자율도 1/1000이어서 자기저항이 같습니다. 이 비교에서는 철심 길이와 단면을 고정하고 포화, 누설자속, 공극 가장자리에서의 자속 퍼짐을 무시합니다.'],
+   quiz:'자기저항이 큰 공극에서 전기저항처럼 줄열이 발생한다는 뜻일까요?',ans:'자기저항은 기자력과 자속의 관계입니다. 정지한 이상적인 공극에는 자기장 에너지가 저장됩니다. 전기저항의 I²R 손실과는 다른 물리량입니다.'},
+  {title:'자성체에서의 에너지와 힘',lab:'공극을 벌리는 손에 느껴지는 힘',
+   intro:'8.8의 철심에서 전류를 1 A로 유지한 채 공극을 벌립니다. 각 위치의 인덕턴스와 저장 에너지를 읽고, 철심이 어느 쪽으로 힘을 받는지 확인하세요.',
+   ask:'공극이 넓어질수록 철심이 받는 흡인력의 크기는?',choices:['증가','일정','감소'],correct:2,cue:'8.8과 같은 하나의 공극, 같은 단면적과 고정 철심 길이를 씁니다. 좌표 g의 양의 방향은 틈이 벌어지는 방향입니다. 힘은 이 좌표에 대한 값입니다.',
+   result:'공극이 넓어져 B가 처음의 ⅓이 되면 흡인력은 처음의 ⅑이 됩니다. 부호는 계속 음수여서 힘은 공극을 닫는 쪽입니다.',scrub:'공극 길이',
+   terms:[['자기 에너지 W','손실 없는 계에서 위치를 고정하고 쇄교자속을 쌓을 때 W = ∫ i dλ입니다. 선형일 때 W = ½LI²입니다.'],['자기 코에너지 W′','전류를 독립변수로 쓸 때 W′ = ∫ λ di입니다. 선형에서는 W와 값이 같고, 고정 전류에서 위치에 대한 W′의 기울기가 힘입니다.']],
+   formula:'F𝗀 = (∂W′/∂g)ᵢ = ½I² dL/dg = −B²A/(2μ₀)',
+   body:['L = N²/ℛ합이므로 공극을 넓힐 때 dL/dg < 0입니다. 철심이 받는 힘은 틈을 줄이는 방향입니다. 준정적으로 벌리는 손에는 그 반대 방향의 외력이 필요합니다.','전류가 고정되어도 λ = LI가 변하면 전원과 에너지를 주고받습니다. 따라서 저장 에너지의 감소분만으로 손이 한 일을 정할 수 없습니다. 쇄교자속 고정 조건에서 에너지를 쓸 때에는 F𝗀 = −(∂W/∂g)λ를 사용합니다.'],
+   quiz:'같은 공극에서 전류를 반대로 흘리면 흡인력이 척력으로 바뀔까요?',ans:'이 선형 모형에서 B가 뒤집혀도 B²는 같으므로 흡인력의 방향과 크기는 같습니다.'},
+  {title:'인덕턴스와 상호인덕턴스',lab:'두 코일의 결합과 2차 단자전압',modes:['두 점이 모두 위','2차 점이 아래'],
+   intro:'한 권선의 전류가 만든 자속이 다른 권선까지 연결되면, 첫 권선의 전류 변화가 둘째 권선의 전압으로 나타납니다. 연결의 세기와 권선의 방향을 따로 바꿔 보세요.',
+   ask:'결합계수를 0에서 1로 올리면 개방 2차 전압의 크기는?',choices:['증가','일정','감소'],correct:0,cue:'L₁ = 12 mH, L₂ = 3 mH입니다. 각 조건에서 1차 점 단자로 들어가는 전류를 100 A/s로 증가시키고, 열린 2차의 위 단자 전압에서 아래 단자 전압을 뺍니다.',
+   result:['완전 결합에서 |M| = 6 mH입니다. 위 단자가 2차 점 단자이므로 v₂ = +0.60 V입니다.','결합의 크기는 같지만 2차 점이 아래로 바뀌어 같은 측정 기준에서 v₂ = −0.60 V입니다.'],scrub:'결합계수 k',
+   terms:[['쇄교자속 λ와 자기인덕턴스 L','각 감김과 연결된 자속의 합이 λ입니다. 모든 감김이 같은 Φ와 연결되면 λ = NΦ입니다. 선형 자기회로에서 L = λ/I = N²/ℛ이며 단위는 H입니다.'],['상호인덕턴스와 점표기','1차 전류가 2차에 만드는 쇄교자속의 비가 상호인덕턴스입니다. 1차 점 단자로 들어가는 전류가 증가하면 열린 2차의 점 단자 전위가 다른 단자보다 높아집니다.']],
+   formula:'|M| = k√(L₁L₂)     v₂ = ±|M| di₁/dt   (i₂ = 0)',
+   body:['8.8의 철심에서 공극이 0.20 mm일 때 L = NΦ/I ≈ 12.57 mH입니다. 이 절에서는 두 권선의 자기인덕턴스를 고정하고, 1차 자속이 2차와 연결되는 정도 k만 바꾼 여러 정지 조건을 비교합니다.','k = 0.5이면 |M| = 3 mH이고 |v₂| = 0.30 V입니다. 이때 열린 2차의 쇄교자속 크기는 |λ₂| = |M|i₁입니다(i₁ ≥ 0). 결합을 고정한 채 전류를 증가시키면 |λ₂|가 초당 0.30 Wb·회씩 증가합니다. 방금 읽은 0.30 V가 바로 이 변화율에 해당합니다.'],
+   quiz:'두 권선이 완전히 결합해도 1차에 일정한 직류만 흐르면 열린 2차의 유도전압은?',ans:'권선과 철심이 정지해 M이 일정하고 di₁/dt = 0이면 2차 쇄교자속도 일정하므로 유도전압은 0 V입니다.'}
+];
+const ink='#26483e', mint='#258064', copper='#a95e2e', purple='#79568c', faint='#a0b09f';
+const mu0=4*Math.PI*1e-7; // Sufficient precision for the examples in SI.
+const series=(count,draw)=>Array.from({length:count},(_,i)=>draw(i)).join('');
+const line=(x,y,X,Y,color=ink,width=2,extra='')=>`<line x1="${x}" y1="${y}" x2="${X}" y2="${Y}" stroke="${color}" stroke-width="${width}" ${extra}/>`;
+const circle=(x,y,r,fill,stroke=ink,w=2)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${w}"/>`;
+const path=(d,color=ink,w=2,fill='none')=>`<path d="${d}" stroke="${color}" stroke-width="${w}" fill="${fill}"/>`;
+const label=(x,y,s,anchor='middle')=>`<text x="${x}" y="${y}" text-anchor="${anchor}">${s}</text>`;
+const arrow=(x,y,X,Y,color=mint)=>{
+  const a=Math.atan2(Y-y,X-x),h=6;
+  return line(x,y,X,Y,color)+path(`M${X-h*Math.cos(a-.5)} ${Y-h*Math.sin(a-.5)} L${X} ${Y} L${X-h*Math.cos(a+.5)} ${Y-h*Math.sin(a+.5)}`,color);
+};
+const bracket=(x,X,y,name)=>line(x,y,X,y,faint)+line(x,y-5,x,y+5)+line(X,y-5,X,y+5)+label((x+X)/2,y+21,name);
+const guide=(x,y,X,Y)=>line(x,y,X,Y,faint,1,'stroke-dasharray="4 5"');
+const format=(n,k,u)=>n.toFixed(k)+' '+u;
+const tau=2*Math.PI;
+const pointMark=(x,y)=>circle(x,y,5,'#ffdf8d',ink,2);
+const chain=(points,color,width=2,fill='none',closed=false)=>path(points.map(([x,y],i)=>(i?'L':'M')+x+' '+y).join(' ')+(closed?' Z':''),color,width,fill);
+const samples=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n));
+function projection(cx,cy){
+  const elevation=Number(document.getElementById('tilt').value)*Math.PI/180;
+  const yaw=.38;
+  return (x,y,z)=>[cx+x*Math.cos(yaw)-y*Math.sin(yaw),cy-(x*Math.sin(yaw)+y*Math.cos(yaw))*Math.sin(elevation)-z*Math.cos(elevation)];
+}
+function legend(items){
+  return items.map(([name,color],i)=>line(327,67+36*i,346,67+36*i,color,3)+label(355,72+36*i,name,'start')).join('');
+}
+function particle(t,mode){
+  const sign=mode?-1:1,p=projection(173,116),radius=57,angle=Math.PI*t;
+  const at=a=>[radius*Math.sin(a),-sign*radius*(1-Math.cos(a)),0];
+  const [x,y]=at(angle),q=p(x,y,0);
+  const tipV=p(x+36*Math.cos(angle),y-sign*36*Math.sin(angle),0);
+  const tipF=p(x-36*Math.sin(angle),y-sign*36*Math.cos(angle),0);
+  const art=chain(samples(64,f=>p(...at(Math.PI*f))),faint,1.6)+
+    chain(samples(48,f=>p(...at(angle*f))),ink,3)+arrow(...p(-78,0,-35),...p(-78,0,50),mint)+
+    arrow(...q,...tipV,copper)+arrow(...q,...tipF,purple)+pointMark(...q)+label(q[0]+12,q[1]-5,mode?'−':'+')+
+    legend([['자기장 B',mint],['속도 v',copper],['자기력 F',purple]])+label(169,221,'반 바퀴 궤적 · 전기장 0');
+  const time=Math.PI*1.67e-27/(1.60e-19*.1)*1e6*t;
+  return [art,[['속력','100 km/s'],['자기력 크기','1.60 fN'],['궤도 반지름','1.04 cm']],format(time,3,'µs')];
+}
+function segment(t,mode){
+  const p=projection(190,122),angle=t*Math.PI/2,s=Math.sin(angle),c=Math.cos(angle),dir=mode?-1:1;
+  const w=a=>p(a*s,0,a*c);
+  let art=line(...w(-71),...w(71),copper,7)+arrow(...w(-25*dir),...w(43*dir),ink)+arrow(...p(-88,0,-41),...p(-88,0,45),mint);
+  if(t>0)art+=arrow(...p(0,0,0),...p(0,-65*s*dir,0),purple);
+  art+=pointMark(...p(0,0,0))+legend([['자기장 B',mint],['도선 구간',copper],['자기력 F',purple]])+label(190,221,'도선 축 각도 '+Math.round(90*t)+'°');
+  return [art,[['도선 전류','2 A'],['수직 투영',format(10*s,2,'cm')],['힘 크기',format(40*s,2,'mN')]],Math.round(90*t)+'°'];
+}
+function wirePair(t,mode){
+  const d=2+2*t,separation=46*d,x=214-separation/2,X=214+separation/2,y=112,dir=mode?-1:1;
+  const b=80/d,force=2*b,length=.28*force;
+  const art=circle(x,y,19,'#e7b990',copper)+circle(X,y,19,'#e7b990',copper)+label(x,y+5,'⊙')+label(X,y+5,mode?'⊗':'⊙')+
+    arrow(x+dir*20,y,x+dir*(20+length),y,purple)+arrow(X-dir*20,y,X-dir*(20+length),y,purple)+arrow(X,y-19,X,y-19-b,mint)+
+    label(x,y-40,'I₁')+label(X+16,y-33,'B₁','start')+guide(x,y+21,x,157)+guide(X,y+21,X,157)+bracket(x,X,157,format(d,2,'cm'))+
+    label(240,221,'보라색 화살표 · 각 도선이 받는 힘');
+  return [art,[['오른쪽의 B₁',format(b,1,'µT')],['힘/길이',format(force,1,'µN/m')],['힘 방향',mode?'서로 멀어짐':'서로 가까워짐']],format(d,2,'cm')];
+}
+function torque(t){
+  const p=projection(179,117),theta=(1-t)*Math.PI/2,c=Math.cos(theta),s=Math.sin(theta);
+  const corner=(u,v)=>p(u*c,v,-u*s),corners=[[1,1],[-1,1],[-1,-1],[1,-1]].map(([u,v])=>corner(u*58,v*58));
+  let art=chain(corners,copper,4,'#f1e8cf',true)+arrow(...corner(58,-17),...corner(58,24),ink)+
+    arrow(...p(-94,0,-42),...p(-94,0,44),mint)+arrow(...p(0,0,0),...p(59*s,0,59*c),ink);
+  for(const side of [-1,1])art+=arrow(...corner(side*58,0),...p(side*(58*c+35),0,-side*58*s),purple);
+  art+=legend([['자기장 B',mint],['모멘트 m',ink],['변의 힘 F',purple]])+label(182,221,'법선과 B 사이 '+Math.round((1-t)*90)+'°');
+  return [art,[['코일 모멘트','0.10 A·m²'],['합력','0 N'],['토크 크기',format(10*s,2,'mN·m')]],Math.round((1-t)*90)+'°'];
+}
+const downBranch=[[-1000,-1.20],[-700,-.75],[-400,0],[0,.8],[500,1.15],[1000,1.20]];
+function fieldCycle(t){
+  const down=t<=.5,h=down?1000-4000*t:-1000+4000*(t-.5);
+  function descending(field){
+    const i=downBranch.findIndex(([x])=>x>=field);
+    if(i<=0)return downBranch[0][1];
+    const [xa,ya]=downBranch[i-1],[xb,yb]=downBranch[i];
+    return ya+(yb-ya)*(field-xa)/(xb-xa);
+  }
+  const X=v=>223+.146*v,Y=v=>114-65*v,b=down?descending(h):-descending(-h);
+  const art=arrow(55,Y(0),401,Y(0),ink)+arrow(X(0),201,X(0),22,ink)+label(240,23,'B (T)','start')+
+    label(404,134,'H (A/m)')+chain(downBranch.map(([x,y])=>[X(x),Y(y)]),mint,3)+
+    chain(downBranch.map(([x,y])=>[X(-x),Y(-y)]),purple,3)+guide(X(h),Y(b),X(h),Y(0))+pointMark(X(h),Y(b))+
+    label(87,208,'−1000')+label(363,208,'+1000')+label(244,218,down?'H 감소 중':'H 증가 중');
+  return [art,[['자계 H',format(h,0,'A/m')],['자속밀도 B',format(b,2,'T')],['진행 경로',down?'H 감소':'H 증가']],Math.round(100*t)+'%'];
+}
+function magnetization(t,mode){
+  const h=200*t,chi=mode?0:99,m=chi*h,field=mu0*h*1000,response=mu0*m*1000;
+  const x=115,length=285/26;
+  let art=label(239,34,'자속밀도에 더해지는 두 항')+label(105,85,'μ₀H','end')+label(105,134,'μ₀M','end')+label(105,183,'합계 B','end');
+  for(const [i,value] of [field,response,field+response].entries()){
+    const y=80+49*i;art+=line(x,y,x+285,y,'#d9dfd5',9);
+    if(value>0)art+=line(x,y,x+value*length,y,[copper,purple,mint][i],7);
+  }
+  art+=label(x,218,'0')+label(x+285,218,'26 mT');
+  return [art,[['H',format(h,0,'A/m')],['자화 M',format(m,0,'A/m')],['자속밀도 B',format(field+response,3,'mT')]],format(h,0,'A/m')];
+}
+function boundary(t){
+  const mu=1+4*t,bn=.10,ht=50,bt=mu0*1000*ht,a=Math.atan(bt/bn),b=Math.atan(mu*bt/bn),x=211,y=119;
+  const art=path('M35 30 H440 V119 H35 Z','none',0,'#e0eee4')+line(35,y,440,y,ink)+guide(x,24,x,204)+
+    arrow(x-70*Math.sin(a),y+70*Math.cos(a),x,y,mint)+arrow(x,y,x+75*Math.sin(b),y-75*Math.cos(b),mint)+
+    label(53,58,'매질 2','start')+label(53,152,'매질 1','start')+label(x-8,27,'법선','end')+
+    label(345,86,'θ₂ '+format(b*180/Math.PI,1,'°'))+label(345,170,'θ₁ '+format(a*180/Math.PI,1,'°'));
+  return [art,[['양쪽 Bₙ','0.10 mT'],['양쪽 Hₜ','50 A/m'],['위쪽 Bₜ',format(mu*bt,3,'mT')]],mu.toFixed(2)];
+}
+function gapCore(t,energy){
+  const g=.2+.8*t,area=1e-4,N=200,current=1,coreLength=.2,mur=1000;
+  const reluctance=(coreLength/mur+g*.001)/(mu0*area),flux=N*current/reluctance,B=flux/area,L=N*flux/current;
+  const gapPx=9+24*t,yt=113-gapPx/2,yb=113+gapPx/2;
+  let art='<path d="M275 '+yt+' V53 H108 V173 H275 V'+yb+'" fill="none" stroke="#566a62" stroke-width="25" style="stroke-linecap:butt"/>'+
+    series(7,i=>line(86,79+i*10,127,86+i*10,copper,5))+guide(275,yt,275,yb)+
+    label(108,207,'200회 · 1 A')+label(354,111,'공극 g')+label(354,135,format(g,2,'mm'));
+  if(energy){
+    const length=10+23*(B/.62832)**2;
+    art+=arrow(251,yt-length,251,yt,purple)+arrow(251,yb+length,251,yb,purple)+label(242,222,'흡인력은 공극이 닫히는 방향');
+    return [art,[['인덕턴스 L',format(L*1e3,2,'mH')],['자기 에너지',format(.5*L*current**2*1e3,2,'mJ')],['힘 Fg',format(-(B**2)*area/(2*mu0),2,'N')]],format(g,2,'mm')];
+  }
+  art+=arrow(162,53,211,53,'#f2edbc')+arrow(275,yt-3,275,yb+3,mint)+label(178,110,'Φ')+label(245,222,'자속이 철심과 공극을 함께 통과');
+  return [art,[['공극/철심 자기저항',(g/.2).toFixed(1)+' 배'],['자속 Φ',format(flux*1e6,2,'µWb')],['권선 L',format(L*1e3,2,'mH')]],format(g,2,'mm')];
+}
+function coupling(t,mode){
+  function winding(x){
+    let d='M'+x+' 58 V72';
+    for(let i=0;i<4;i++)d+=' q32 9 0 18';
+    return path(d+' V164',copper,3)+circle(x,56,3,'white')+circle(x,166,3,'white');
+  }
+  const art=winding(117)+winding(300)+circle(132,61,4,ink)+circle(315,mode?160:61,4,ink)+
+    arrow(99,39,99,69,ink)+label(86,52,'i₁','end')+label(334,65,'+','start')+label(334,113,'v₂','start')+label(334,166,'−','start')+
+    series(4,i=>`<g opacity="${t}">`+path('M151 '+(86+i*14)+' Q220 '+(56+i*16)+' 295 '+(86+i*14),mint,2)+'</g>')+
+    label(232,204,'결합계수 k = '+t.toFixed(2));
+  return [art,[['상호인덕턴스 |M|',format(6*t,2,'mH')],['1차 전류 변화율','100 A/s'],['2차 전압 v₂',format((mode?-1:1)*.6*t,2,'V')]],t.toFixed(2)];
+}
+const scenes=[particle,segment,wirePair,torque,fieldCycle,magnetization,boundary,t=>gapCore(t,false),t=>gapCore(t,true),coupling];
+const $=id=>document.getElementById(id);
+let section=0,mode=0,progress=0,frame=0,state='ready',prediction=null;
+function lessonValue(value){return Array.isArray(value)?value[mode]:value;}
+function paint(){
+  const [art,measurements,parameter]=scenes[section](progress,mode);
+  $('diagram').innerHTML=art;
+  $('diagram').setAttribute('aria-label',lessons[section].lab+' · '+parameter);
+  const tiles=$('metrics');
+  measurements.forEach(([name,value],i)=>{
+    if(!tiles.children[i]){
+      const cell=document.createElement('div');cell.className='metric';
+      cell.append(document.createElement('small'),document.createElement('strong'));tiles.append(cell);
+    }
+    const cell=tiles.children[i];
+    if(cell.firstChild.textContent!==name)cell.firstChild.textContent=name;
+    if(cell.lastChild.textContent!==value)cell.lastChild.textContent=value;
+  });
+  $('scrub').value=Math.round(100*progress);
+  $('scrubLabel').textContent=lessons[section].scrub+' · '+parameter;
+  $('scrub').setAttribute('aria-valuetext',parameter);
+}
+function controls(){
+  const lesson=lessons[section],done=state==='done',ready=state==='ready';
+  $('phase').textContent={ready:'1 · 먼저 예상하기',playing:'2 · 변화 관찰하기',paused:'2 · 멈춰서 살펴보기',done:'3 · 예상과 비교하기'}[state];
+  $('action').textContent={ready:'실험 시작',playing:'일시 정지',paused:'이어서 재생',done:'다시 재생'}[state];
+  $('motionControl').textContent=$('action').textContent;
+  $('restart').hidden=ready;$('scrubber').hidden=ready;
+  for(const [i,button] of Array.from($('options').children).entries()){
+    button.disabled=!ready;button.setAttribute('aria-pressed',String(i===prediction));
+  }
+  const comparison=prediction===null?'':prediction===lessonValue(lesson.correct)?'예상과 일치합니다. ':'선택한 예상과 다릅니다. ';
+  $('feedback').textContent=done?comparison+lessonValue(lesson.result):ready&&prediction!==null?'예상을 기록했습니다. 실험을 시작해 확인하세요.':'';
+}
+function reset(){
+  cancelAnimationFrame(frame);progress=0;state='ready';prediction=null;paint();controls();
+}
+function play(){
+  if(state==='playing'){cancelAnimationFrame(frame);state='paused';controls();return;}
+  if(matchMedia('(max-width:680px)').matches)document.querySelector('.scene').scrollIntoView({block:'start'});
+  if(state==='done')progress=0;
+  const start=performance.now(),base=progress,duration=3600;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){progress=1;state='done';paint();controls();return;}
+  state='playing';controls();
+  function tick(now){
+    progress=Math.max(base,Math.min(1,base+(now-start)/duration));paint();
+    if(progress<1)frame=requestAnimationFrame(tick);
+    else{state='done';controls();}
+  }
+  frame=requestAnimationFrame(tick);
+}
+function openSection(){
+  const n=Number(/^#s(10|[1-9])$/.exec(location.hash)?.[1]||1);
+  section=n-1;mode=0;const lesson=lessons[section];
+  $('camera').hidden=!lesson.spatial;$('tilt').value=33;$('tiltValue').textContent='33°';
+  $('sectionNo').textContent='8장 자기력과 자성체, 그리고 인덕턴스  /  8.'+n;
+  for(const [id,value] of Object.entries({heading:lesson.title,intro:lesson.intro,labTitle:lesson.lab,ask:lesson.ask,cue:lesson.cue,formula:lesson.formula,review:lesson.quiz,answer:lesson.ans}))$(id).textContent=value;
+  document.title='8.'+n+' '+lesson.title+' · 전기자기학 복습 노트';
+  $('mode').replaceChildren();$('mode').hidden=!lesson.modes;
+  (lesson.modes||[]).forEach((s,i)=>$('mode').add(new Option(s,i)));
+  $('options').replaceChildren();
+  lesson.choices.forEach((s,i)=>{const button=document.createElement('button');button.textContent=s;button.onclick=()=>{prediction=i;controls()};$('options').append(button)});
+  $('terms').innerHTML=lesson.terms.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('');
+  $('explain').innerHTML=lesson.body.map(s=>'<p>'+s+'</p>').join('');
+  const reading={5:['9/9.4','자성체의 이력곡선'],8:['9/9.7','자기회로'],9:['11/11.7','자기 에너지와 힘']}[n];
+  if(reading)$('explain').insertAdjacentHTML('beforeend','<p><a href="https://web.mit.edu/6.013_book/www/chapter'+reading[0]+'.html">MIT 교재 더 읽기 · '+reading[1]+' (영문)</a></p>');
+  $('solution').open=false;$('jump').value=n;
+  Array.from($('nav').children).forEach((link,i)=>{if(i===section)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')});
+  $('prev').href=n===1?'chapter-07.html#s7':'#s'+(n-1);
+  $('prev').textContent=n===1?'← 7장 정상자계 법칙의 유도':'← 8.'+(n-1)+' '+lessons[section-1].title;
+  $('next').hidden=false;
+  if(n<lessons.length){$('next').href='#s'+(n+1);$('next').textContent='8.'+(n+1)+' '+lessons[n].title+' →';}
+  else{$('next').href='chapter-09.html';$('next').textContent='9장 맥스웰 방정식 →';}
+  $('metrics').replaceChildren();reset();window.scrollTo(0,0);
+}
+lessons.forEach((lesson,i)=>{
+  const link=document.createElement('a');link.href='#s'+(i+1);link.innerHTML='<span>8.'+(i+1)+'</span>'+lesson.title;
+  $('nav').append(link);$('jump').add(new Option('8.'+(i+1)+' '+lesson.title,i+1));
+});
+$('jump').onchange=e=>location.hash='s'+e.target.value;
+$('mode').onchange=e=>{mode=Number(e.target.value);reset()};
+$('tilt').oninput=()=>{$('tiltValue').textContent=$('tilt').value+'°';paint()};
+$('action').onclick=play;$('motionControl').onclick=play;$('restart').onclick=reset;
+$('scrub').oninput=e=>{cancelAnimationFrame(frame);progress=Number(e.target.value)/100;state=progress===1?'done':'paused';paint();controls()};
+window.addEventListener('hashchange',openSection);openSection();
+</script>
+
+
+<script src="data/book-index.js"></script>
+<script src="data/chapters/ch08.js"></script>
+<script src="core/book-core.js"></script>
+<script src="core/math-engine.js"></script>
+<script src="core/chapter-runtime.js" defer></script>
+</body></html>

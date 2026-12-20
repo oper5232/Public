@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ko" data-chapter="06"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>정전용량 · 전기자기학 복습 노트</title><meta name="theme-color" content="#123a3b">
+<link rel="stylesheet" href="core/design-tokens.css">
+<link rel="stylesheet" href="core/book-shell.css">
+<link rel="stylesheet" href="chapter-menu.css">
+<script src="chapter-menu.js" defer></script>
+</head><body>
+<header><div class="mast"><button id="book-toggle" type="button" hidden aria-label="전체 장 목차 열기" aria-haspopup="dialog" aria-controls="book-chapters" aria-expanded="false"><span class="book-burger" aria-hidden="true"></span>목차</button><span class="brand">전기자기학 복습 노트</span><nav class="chapter-step" aria-label="앞뒤 장 이동"><a rel="prev" href="chapter-05.html" aria-label="이전 장, 5장 도체 및 유전체" title="5장 도체 및 유전체">← 5장<span class="chapter-name"> 도체 및 유전체</span></a><a rel="next" href="chapter-07.html" aria-label="다음 장, 7장 정상자계" title="7장 정상자계">7장<span class="chapter-name"> 정상자계</span> →</a></nav></div></header>
+<div class="shell"><aside class="rail"><h2>6장 · 정전용량</h2><nav id="nav" aria-label="6장 목차"></nav></aside><main>
+<label class="mobile">6장 목차 <select id="jump"></select></label><p id="sectionNo" class="chapter"></p><h1 id="heading"></h1><p id="intro" class="intro"></p>
+<div class="studio"><section class="panel"><div class="labhead"><h2 id="labTitle"></h2><select id="mode" aria-label="실험 조건" hidden></select></div>
+<div class="scene"><svg id="diagram" viewBox="0 0 480 235" role="img"></svg></div><div id="metrics" class="metrics"></div>
+<div class="control" id="scrubber" hidden><label for="scrub" id="scrubLabel"></label><input type="range" id="scrub" min="0" max="100" value="0"><button id="motionControl" class="motionControl" type="button"></button></div></section>
+<section class="panel guide"><div class="phase" id="phase"></div><h2 id="ask"></h2><p id="cue"></p><div class="options" id="options"></div><p id="feedback" aria-live="polite" class="feedback"></p><div class="playback"><button class="primary" id="action"></button><button id="restart" hidden>처음부터</button></div></section></div>
+<div class="reading"><section><h2>개념과 용어</h2><dl id="terms"></dl></section><section><h2>그림에서 식으로</h2><p class="formula" id="formula"></p><div id="explain"></div></section></div>
+<section class="quiz"><h3>스스로 확인하기</h3><p id="review"></p><details id="solution"><summary>풀이 보기</summary><p id="answer"></p></details></section><nav class="next"><a id="prev"></a><a id="next"></a></nav></main></div>
+<script>
+const lessons=[
+  {title:'정전용량의 정의',intro:'두 도체 사이에 전하를 옮기면 전압이 생깁니다. 같은 구조에서 전하를 두 배 옮기면 전압도 두 배가 됩니다. 그렇다면 정전용량은 어떻게 될까요?',
+   lab:'전하와 전압의 비',ask:'충전 전압을 두 배로 하면 C는?',cue:'선형 유전체를 채운 50 pF 커패시터에 전압을 5 V에서 10 V까지 가합니다.',choices:['증가','유지','감소'],correct:1,result:'Q와 ΔV가 같은 비율로 증가해 Q/ΔV는 50 pF입니다.',scrub:'충전 전압',
+   terms:[['정전용량 C','두 도체에 +Q, −Q를 주었을 때 양의 도체 전하량을 두 도체의 전위차로 나눈 값입니다. 보통 C는 양수입니다.'],['패럿 F','1 F는 전위차 1 V당 1 C를 저장하는 정전용량입니다. 1 pF = 10⁻¹² F이고 pF × V = pC입니다.']],
+   formula:'C = Q/ΔV,   Q = CΔV',body:['형상과 선형 유전체가 고정되어 있으면 Q–V 그래프는 직선입니다. 가로축을 V, 세로축을 Q로 두면 기울기가 C입니다.','50 pF에서 5 V는 250 pC, 10 V는 500 pC에 대응합니다. 전하를 옮긴 양은 달라도 도체의 모양과 재료는 같습니다.'],quiz:'두 도체에 +250 pC와 −250 pC가 있고 전위차가 5 V입니다. 분자에는 어떤 값을 넣을까요?',ans:'한쪽 도체 전하의 크기 250 pC를 써서 50 pF를 얻습니다. 두 전하의 대수합은 0이지만 두 도체 사이에는 전기장이 있습니다.'},
+  {title:'평행판 커패시터',intro:'10 V로 충전한 두 극판을 천천히 벌립니다. 같은 손동작이라도 전지를 떼었는지 연결해 두었는지에 따라 전압과 전하가 다르게 변합니다.',
+   lab:'극판 사이의 거리 두 배로 늘리기',modes:['충전 후 전원 분리','전원 계속 연결'],ask:'간격이 두 배가 되면 단자전압은?',cue:'진공, 판 면적 100 cm², 초기 간격 1 mm입니다. 위에서 전원 조건을 고른 뒤 전압 변화를 예상하세요.',choices:['증가','유지','감소'],correct:[0,1],result:['전하가 빠져나갈 길이 없어 Q는 일정합니다. C가 절반이 되면 V는 두 배, E는 그대로입니다.','전지가 전위차를 10 V로 유지합니다. C가 절반이 되면서 판에 남는 Q와 판 사이 E도 절반입니다.'],scrub:'극판 간격',
+   terms:[['고정 전하와 고정 전압','분리된 이상적인 커패시터에서는 각 판의 총전하가 보존됩니다. 이상적인 전지와 연결하면 전지가 전하를 주고받아 단자전압을 유지합니다.'],['균일장 근사','판의 가로·세로 길이에 비해 간격 d가 작으면 중앙부에서 E ≈ V/d입니다. 실험에서는 가장자리 효과와 누설을 무시합니다.']],
+   formula:'C = εA/d,   Q = CV,   E = V/d = Q/(εA)',body:['3장의 가우스 법칙으로 Dₙ = Q/A, 5장의 물질 관계로 E = D/ε입니다. 4장의 전위차 V = Ed를 사용하면 C = εA/d가 나옵니다.','처음 C = 88.54 pF, Q = 885.4 pC입니다. 분리하고 2 mm로 벌리면 C = 44.27 pF, V = 20 V입니다. 연결한 채 벌리면 같은 44.27 pF에서 10 V, 442.7 pC입니다. 그림의 전하 표시는 상대량을 나타냅니다.'],quiz:'전원에서 떼고 판을 벌릴 때 저장 에너지는 어디에서 증가분을 얻을까요?',ans:'고정 Q에서 U = Q²/(2C)이므로 C가 절반이 되면 U는 두 배입니다. 서로 끌어당기는 극판을 벌린 외력이 에너지를 공급합니다.'},
+  {title:'정전용량의 여러 가지 예',intro:'가우스면을 고른 뒤 장을 적분하면 평행판 외의 형상에서도 정전용량을 구할 수 있습니다. 동축 원통과 동심 구에서 바깥 도체만 넓혀 보세요.',
+   lab:'같은 중심을 공유하는 두 도체',modes:['긴 동축 원통','동심 구'],ask:'바깥 반지름 b를 키우면 정전용량은?',cue:'안쪽 반지름은 1 mm, 바깥 반지름은 2 mm에서 4 mm로 변합니다. 그림은 중심을 지나는 단면입니다.',choices:['증가','유지','감소'],correct:2,result:'같은 전하에서 더 긴 구간의 전기장을 적분하므로 전위차가 커지고 정전용량은 줄어듭니다.',scrub:'바깥 반지름',
+   terms:[['동축 원통','두 원통의 축이 일치합니다. 길이가 충분하면 끝 효과를 무시하고 단위 길이당 정전용량 C′(F/m)를 씁니다.'],['동심 구','중심을 공유하는 두 구 사이의 장은 방사 방향입니다. 이 형상에서는 전체 정전용량 C(F)를 구합니다.']],
+   formula:'원통 C′ = 2πε/ln(b/a),   구 C = 4πεab/(b−a)',body:['원통에서는 Eᵣ = λ/(2πεr)이므로 a부터 b까지 적분한 전위차는 λ ln(b/a)/(2πε)입니다. 진공에서 b/a를 2에서 4로 키우면 로그가 두 배가 되어 C′는 절반입니다.','구에서는 Eᵣ = Q/(4πεr²)이므로 V = [Q/(4πε)](1/a − 1/b)입니다. b를 무한대로 보내면 고립된 구의 정전용량 4πεa가 남습니다.'],quiz:'같은 유전체에서 동축선의 a와 b를 모두 두 배로 키우면 C′는 어떻게 될까요?',ans:'비 b/a가 같으므로 단위 길이당 정전용량은 같습니다. 동심 구는 두 길이를 모두 두 배 키우면 전체 정전용량도 두 배가 됩니다.'},
+  {title:'두 평행도선의 정전용량',intro:'송전선을 단순화해 반지름이 같은 두 긴 도선을 생각합니다. 도선 사이를 벌리면 같은 전하량에서 전위차를 만드는 거리가 달라집니다.',
+   lab:'평행한 두 도선의 단면',ask:'두 도선의 중심 간격을 늘리면 C′는?',cue:'도선 반지름 a = 1 mm, 균일한 진공입니다. 중심 간 거리 D를 4 mm에서 8 mm로 늘립니다.',choices:['증가','유지','감소'],correct:2,result:'중심 간격이 커지면 분모가 커집니다. C′는 감소하지만 간격과 단순 반비례하지 않습니다.',scrub:'중심 간 거리',
+   terms:[['선간 정전용량','두 도선에 +λ와 −λ를 주고 도선 사이의 전위차로 나눈 C′ = λ/ΔV입니다. 단위는 F/m입니다.'],['도선 간격','D는 두 중심 사이의 거리입니다. 가장 가까운 표면 사이의 틈은 D − 2a입니다.']],
+   formula:'C′ = πε/acosh(D/2a),   acosh u = ln(u + √(u²−1))',body:['두 도선은 완전도체이고 주변 경계는 멀다고 가정합니다. 닮은 두 도선의 대칭성과 등전위 원통면을 이용한 정확식은 D > 2a에서 성립합니다.','D가 a보다 충분히 클 때 acosh(D/2a) ≈ ln(D/a)입니다. a = 1 mm, D = 4 mm에서 정확값은 약 21.12 pF/m입니다. 가까이 놓인 도선에서는 정확식과 근삿값을 구별해야 합니다.'],quiz:'선간 전압을 구할 때 한 도선의 전위와 대칭 중간면의 전위차를 그대로 써도 될까요?',ans:'동일한 도선에 ±λ가 있을 때 도선 간 전압은 한 도선과 대칭 중간면 사이 전압의 두 배입니다. 어느 두 지점 사이의 C′인지 정해야 합니다.'},
+  {title:'전계 그림으로 정전용량 추정하기',intro:'긴 도체의 단면에서 전속선과 등전위선을 직교하게 그리면, 그림 속 작은 칸을 세어 단위 길이당 정전용량을 추정할 수 있습니다.',
+   lab:'곡선 정사각형 전계망 세분화',ask:'전속관과 전위 구간을 모두 두 배로 나누면 C′는?',cue:'동축 단면에서 민트 방사선은 전속관 경계, 보라색 원은 등전위선입니다. 선 자체 대신 선 사이의 구간을 세세요.',choices:['증가','유지','감소'],correct:1,result:'전속관 수와 전위 구간 수가 함께 두 배가 되어 두 수의 비가 보존됩니다.',scrub:'망 세분화',
+   terms:[['전속관','인접한 전속선 사이의 통로입니다. 같은 전속을 나눈 통로들은 전하량을 더하는 병렬 역할을 합니다.'],['전위 구간','이웃한 등전위선 사이의 전압 차이입니다. 한 통로를 따라 지나가는 구간의 전위차들은 직렬로 더해집니다.']],
+   formula:'C′ ≈ ε N전속관 / N전위구간',body:['균일 유전체에서 작은 칸의 전속/전압은 단위 깊이당 약 ε × (가로 폭/장 방향 길이)입니다. 두 길이가 비슷한 곡선 정사각형을 그리면 칸 하나의 비가 약 ε입니다. 불규칙한 칸을 단순히 세면 오차가 커집니다.','예제는 b/a = exp(π/2)인 동축 단면입니다. 처음에는 원주 방향 전속관 8개, 반지름 방향 전위 구간 2개입니다. 더 촘촘한 망은 16개와 4개입니다. 두 경우 모두 C′ = 4ε이며 이 대칭 예에서는 해석식 2πε/ln(b/a)와 일치합니다.'],quiz:'전속관 수를 셀 때 그림의 위쪽 반만 세었다면 무엇을 확인해야 할까요?',ans:'계산한 범위가 전체 단면의 어느 부분인지 확인합니다. 위아래가 대칭이면 절반의 전속을 두 배로 복원하되 두 도체 사이의 전위차는 그대로 사용합니다.'},
+  {title:'포아송 및 라플라스 방정식',intro:'도체 경계의 전압을 정한 뒤 그 사이의 전위를 구하는 문제입니다. 내부에 자유전하가 있으면 전위 곡선은 어느 쪽으로 휠까요?',
+   lab:'양 끝이 접지된 1차원 영역',ask:'내부에 균일한 양전하를 주면 중앙 전위는?',cue:'x = 0과 x = d에서 V = 0 V입니다. 길이 d = 1 cm인 진공 영역에 양의 체적전하밀도를 서서히 부여합니다.',choices:['증가','유지','감소'],correct:0,result:'양전하가 있으면 V″가 음수입니다. 양 끝이 0 V인 전위 곡선은 중앙이 위로 솟습니다.',scrub:'체적전하밀도',
+   terms:[['라플라시안 ∇²','전위 기울기의 발산입니다. 1차원 직각좌표에서는 전위 곡선의 굽음 d²V/dx²으로 읽습니다.'],['경계조건','해를 하나로 정하는 정보입니다. 여기서는 양 끝의 전위를 각각 지정합니다. 전하가 0이어도 서로 다른 경계 전위라면 전기장이 존재할 수 있습니다.']],
+   formula:'∇²V = −ρᵥ/ε,   ρᵥ = 0인 균일 매질에서는 ∇²V = 0',body:['D = εE, E = −∇V를 가우스 법칙 ∇·D = ρᵥ에 대입합니다. ε가 공간적으로 달라지면 더 일반적인 식 ∇·(ε∇V) = −ρᵥ를 사용합니다.','일정한 ρᵥ와 두 접지 경계에서 해는 V(x) = ρᵥx(d−x)/(2ε)입니다. 중앙값은 ρᵥd²/(8ε)입니다. 실험의 마지막 밀도 0.70832 µC/m³에서 중앙 전위는 1 V입니다.'],quiz:'중앙에서 E = 0이면 그 점의 전하밀도도 0일까요?',ans:'대칭 때문에 중앙의 전위 기울기는 0이지만 곡률은 남습니다. 전하밀도는 장의 값 하나가 아니라 그 발산으로 구합니다.'},
+  {title:'라플라스 방정식의 해',intro:'전하가 없는 동축선의 유전체에서 전위는 어떤 모양일까요? 두 도체 사이를 같은 거리만큼 옮겨도 전위는 일정한 폭으로 떨어지지 않습니다.',
+   lab:'동축선의 반지름과 전위 읽기',ask:'1 mm와 4 mm 사이에서 전위가 5 V인 반지름은?',cue:'안쪽 도체는 10 V, 바깥 도체는 0 V입니다. 탐침을 안쪽 표면에서 바깥쪽으로 옮깁니다.',choices:['2 mm','2.5 mm','3 mm'],correct:0,result:'r = √(ab) = 2 mm에서 전위가 절반입니다. 같은 전위차를 내려가려면 반지름이 같은 비율로 증가해야 합니다.',scrub:'탐침 반지름',
+   terms:[['원통 대칭','축 방향과 방위각 방향으로 전위가 변하지 않아 반지름 r만 변수로 남습니다.'],['적분 상수','미분방정식을 적분해 나온 상수를 안팎의 경계 전위로 결정합니다. 전위의 로그에는 단위가 소거된 길이의 비가 들어갑니다.']],
+   formula:'(1/r) d(r dV/dr)/dr = 0,   V(r) = 10 ln(b/r)/ln(b/a)',body:['첫 적분으로 r dV/dr가 일정합니다. 다시 적분하면 전위는 ln r의 일차식이 됩니다. V(a) = 10 V, V(b) = 0 V를 대입하면 위 해가 나옵니다.','Eᵣ = −dV/dr = 10/[r ln(b/a)]입니다. 같은 전위차 5 V가 1 → 2 mm와 2 → 4 mm에서 각각 생깁니다. 안쪽의 짧은 거리에서 장이 더 큽니다.'],quiz:'전하가 없는 영역에서는 언제나 전위가 직선으로 변할까요?',ans:'평면 대칭인 1차원 직각좌표에서 V″ = 0일 때는 직선입니다. 원통 대칭에서는 면적이 r에 비례해 넓어지므로 같은 라플라스 방정식의 해가 로그형입니다.'},
+  {title:'포아송 방정식과 P–N 접합 정전용량',intro:'역바이어스 전압을 올리면 접합 근처에서 이동 가능한 전하가 드문 공핍층이 넓어집니다. 이때 아주 조금 전압을 더 바꾸는 데 필요한 전하량으로 접합 정전용량을 정의합니다.',
+   lab:'역바이어스와 공핍층의 폭',ask:'역전압을 올려 공핍층이 넓어지면 접합 정전용량은?',cue:'대칭 급변 접합, 공핍 근사, 실리콘 εᵣ = 11.7입니다. 내장전압은 1 V, 접합 면적은 1 mm²로 두고 역전압을 0 → 3 V로 올립니다.',choices:['증가','유지','감소'],correct:2,result:'공핍층 폭 W가 두 배가 되어 미분 정전용량 Cⱼ = εA/W는 절반이 됩니다.',scrub:'역바이어스 전압',
+   terms:[['공핍층','이동 전자와 정공이 적고 고정된 이온화 불순물이 남은 영역입니다. p측에는 음의 억셉터, n측에는 양의 도너가 남습니다.'],['미분 정전용량','비선형 소자에서 작은 전압 변화에 대한 전하량 크기의 변화율입니다. 동작점에 따라 달라지며 단순한 전체 전하/전압 비와 구별합니다.']],
+   formula:'W ∝ √(Vᵦᵢ + Vᴿ),   Cⱼ = d|Q|/dVᴿ = εA/W',body:['공핍 근사에서 ρᵥ는 p측에서 −qNₐ, n측에서 +qNᴅ입니다. 포아송 방정식을 각 구간에서 적분하면 E는 구간별 직선입니다. 양끝에서 E = 0이고 E 곡선 면적의 크기가 Vᵦᵢ + Vᴿ입니다. 전하중성으로 Nₐxₚ = Nᴅxₙ입니다.','도핑이 양쪽에서 같고 초기 W₀ = 0.5 µm인 예를 씁니다. Vᴿ = 3 V일 때 W = W₀√(4/1) = 1 µm입니다. Cⱼ는 약 207.2 pF에서 103.6 pF로 줄어듭니다. 이 모형은 순방향 확산 정전용량이나 항복 영역을 다루지 않습니다.'],quiz:'역전압을 올리면 노출된 고정 전하의 총량도 줄어들까요?',ans:'균일 도핑에서 공핍 폭이 커지면 한쪽 공핍 전하량의 크기는 증가합니다. 반면 그 증가율 d|Q|/dVᴿ은 작아집니다. 증가하는 전하량과 감소하는 미분 정전용량은 양립합니다.'}
+];
+</script>
+<script>
+const ink='#26483e', mint='#258064', copper='#a95e2e', purple='#79568c', faint='#a0b09f';
+const vac=8.854; // Vacuum permittivity in pF/m
+const series=(count,draw)=>Array.from({length:count},(_,i)=>draw(i)).join('');
+const line=(x,y,X,Y,color=ink,width=2,extra='')=>`<line x1="${x}" y1="${y}" x2="${X}" y2="${Y}" stroke="${color}" stroke-width="${width}" ${extra}/>`;
+const circle=(x,y,r,fill,stroke=ink,w=2)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${w}"/>`;
+const path=(d,color=ink,w=2,fill='none')=>`<path d="${d}" stroke="${color}" stroke-width="${w}" fill="${fill}"/>`;
+const label=(x,y,s,anchor='middle')=>`<text x="${x}" y="${y}" text-anchor="${anchor}">${s}</text>`;
+const arrow=(x,y,X,Y,color=mint)=>{
+  const a=Math.atan2(Y-y,X-x),h=6;
+  return line(x,y,X,Y,color)+path(`M${X-h*Math.cos(a-.5)} ${Y-h*Math.sin(a-.5)} L${X} ${Y} L${X-h*Math.cos(a+.5)} ${Y-h*Math.sin(a+.5)}`,color);
+};
+const bracket=(x,X,y,name)=>line(x,y,X,y,faint)+line(x,y-5,x,y+5)+line(X,y-5,X,y+5)+label((x+X)/2,y+21,name);
+const guide=(x,y,X,Y)=>line(x,y,X,Y,faint,1,'stroke-dasharray="4 5"');
+const graphAxes=(top,right)=>arrow(72,181,422,181,ink)+arrow(72,181,72,28,ink)+label(77,22,top,'start')+label(423,215,right,'end');
+const format=(n,k,u)=>n.toFixed(k)+' '+u;
+function chargePlot(t){
+  const v=5+5*t,q=50*v,x=72+32*v,y=181-.26*q;
+  const art=graphAxes('Q (pC)','전위차 (V)')+guide(72,51,392,51)+label(63,56,'500','end')+
+    line(72,181,392,51,mint,3)+guide(x,y,x,181)+circle(x,y,6,copper)+label(232,201,'5')+label(392,201,'10')+label(64,198,'0');
+  return [art,[['전위차',format(v,1,'V')],['한쪽 판의 전하',format(q,0,'pC')],['기울기 C','50 pF']],format(v,1,'V')];
+}
+function plates(t,mode){
+  const d=1+t,c=88.54/d,v=mode?10:10*d,q=c*v,e=v/d;
+  const gap=46*d,base=161,top=base-gap;
+  function plate(y,upper){
+    const metal=upper?'#d99b68':'#8eb79d',shade=upper?'#b67645':'#639479';
+    return path(`M109 ${y} l133 0 51 -24 -133 0 Z`,ink,1.8,metal)+path(`M109 ${y} l133 0 51 -24 0 7 -51 24 -133 0 Z`,ink,1.5,shade);
+  }
+  const wire=path(`M165 ${top-24} V28 H344 M368 28 H400 V95 M400 107 V178 H181 V${base+5}`,ink,2.3)+
+    line(344,28,368,mode?28:16,ink,2.5)+circle(344,28,2,'white')+circle(368,28,2,'white')+
+    line(388,95,412,95,ink,3)+line(394,107,406,107,ink,3)+label(424,88,'+')+label(430,126,'10 V');
+  let field='',signs='';
+  for(let i=0;i<5;i++){
+    const x=134+25*i, start=top+10;
+    field+=arrow(x,start,x,start+23*e/10);
+  }
+  for(let i=0;i<8;i++){
+    const opacity=i%2===0?1:Math.max(0,2*q/885.4-1),x=135+i*17;
+    signs+=`<g opacity="${opacity}">`+label(x,top-5,'+')+label(x,base-5,'−')+'</g>';
+  }
+  const art=wire+plate(base,false)+field+plate(top,true)+signs+
+    line(83,top,83,base,ink,1)+line(77,top,89,top)+line(77,base,89,base)+label(77,(top+base)/2+5,format(d,2,'mm'),'end')+
+    label(235,211,mode?'전원 연결 · 전하 이동 가능':'스위치 열림 · 각 판의 전하 보존');
+  return [art,[['정전용량 C',format(c,2,'pF')],['전압 V',format(v,1,'V')],['전하량 Q',format(q,1,'pC')],['전기장 E',format(e,1,'kV/m')]],format(d,2,'mm')];
+}
+function concentric(t,mode){
+  const b=2+2*t,r=22*b,cap=mode?4*Math.PI*vac*.001*b/(b-1):2*Math.PI*vac/Math.log(b);
+  let art=circle(187,113,r+5,'#aec2b2')+circle(187,113,r,'#f2f1e6')+circle(187,113,22,'#cc9469');
+  art+=series(8,i=>{const a=i*Math.PI/4;return arrow(187+26*Math.cos(a),113+26*Math.sin(a),187+(r-5)*Math.cos(a),113+(r-5)*Math.sin(a))});
+  art+=label(187,119,'+')+line(187+r,113,308,81,faint)+label(311,79,'바깥 도체','start')+label(311,104,'b = '+format(b,2,'mm'),'start')+label(187,226,mode?'동심 구의 중심 단면':'동축 원통의 가로 단면');
+  const unit=mode?'pF':'pF/m';
+  return [art,[['안쪽 반지름','1 mm'],['바깥 반지름',format(b,2,'mm')],[mode?'전체 C':'단위 길이당 C′',format(cap,mode?3:2,unit)]],format(b,2,'mm')];
+}
+function wires(t){
+  const d=4+4*t,x=240-19*d,X=240+19*d,r=38;
+  const art=circle(x,108,r,'#d09a70')+circle(X,108,r,'#a1bbaa')+label(x,113,'+')+label(X,113,'−')+
+    guide(x,117,x,178)+guide(X,117,X,178)+bracket(x,X,177,'D = '+format(d,2,'mm'))+arrow(x,102,x+26,82,ink)+label(x,56,'a = 1 mm')+arrow(x+r+3,108,X-r-3,108);
+  return [art,[['중심 간격',format(d,1,'mm')],['정확한 C′',format(Math.PI*vac/Math.acosh(d/2),2,'pF/m')],['먼 거리 근사',format(Math.PI*vac/Math.log(d),2,'pF/m')]],format(d,1,'mm')];
+}
+function fieldMap(t){
+  const cx=167,cy=114,ri=19,ro=ri*Math.exp(Math.PI/2);
+  let art=circle(cx,cy,ro+4,'#a1b5a6')+circle(cx,cy,ro,'#faf8ef');
+  art+=series(16,i=>{const a=i*Math.PI/8;return `<g opacity="${i%2?t:1}">`+line(cx+ri*Math.cos(a),cy+ri*Math.sin(a),cx+ro*Math.cos(a),cy+ro*Math.sin(a),mint,2)+'</g>'});
+  art+=series(5,i=>`<g opacity="${i%2?t:1}">`+circle(cx,cy,ri*Math.exp(i*Math.PI/8),'none',purple,2)+'</g>')+circle(cx,cy,ri-2,'#c79370');
+  art+=line(290,88,318,88,mint,3)+label(329,93,'전속관 경계','start')+line(290,127,318,127,purple,3)+label(329,132,'등전위선','start');
+  return [art,[['전속관 수',t===1?'16':'8'],['전위 구간 수',t===1?'4':'2'],['단위 길이당 C′','35.42 pF/m']],t===0?'기본 망':t===1?'세분화 완료':'추가 경계 표시 중'];
+}
+function poisson(t){
+  let curve='M72 181';
+  for(let i=1;i<=64;i++){const s=i/64;curve+=` L${72+320*s} ${181-122*4*t*s*(1-s)}`;}
+  const y=181-122*t;
+  const art=graphAxes('전위 (V)','위치 x')+guide(72,59,392,59)+label(64,64,'1','end')+guide(232,181,232,48)+path(curve,mint,3)+circle(232,y,5,copper)+label(232,y-10,'중앙')+label(72,201,'0')+label(392,201,'d');
+  return [art,[['전하밀도',format(.70832*t,3,'µC/m³')],['중앙 전위',format(t,2,'V')],['양 끝 전위','0 V']],format(.70832*t,3,'µC/m³')];
+}
+function coaxProbe(t){
+  const r=4**t,V=10*(1-t),X=r=>72+100*(r-1),Y=v=>181-13*v;
+  let curve='M72 51';
+  for(let i=1;i<=64;i++){const s=1+3*i/64;curve+=` L${X(s)} ${Y(10*Math.log(4/s)/Math.log(4))}`;}
+  const art=graphAxes('전위 (V)','반지름 (mm)')+guide(72,Y(5),X(2),Y(5))+guide(X(2),Y(5),X(2),181)+path(curve,mint,3)+circle(X(r),Y(V),6,copper)+label(58,55,'10')+label(61,Y(5)+5,'5')+label(72,202,'1')+label(X(2),202,'2')+label(X(4),202,'4');
+  return [art,[['반지름',format(r,2,'mm')],['전위',format(V,2,'V')],['반지름 방향 E',format(10/(r*Math.log(4)),2,'kV/m')]],format(r,2,'mm')];
+}
+function junction(t){
+  const vr=3*t,w=.5*Math.sqrt(1+vr),half=94*w;
+  const art=path('M55 65 H240 V157 H55Z',copper,1,'#ebc6a9')+path('M240 65 H425 V157 H240Z',mint,1,'#b5d4c3')+
+    path(`M${240-half} 65 h${2*half} v92 h${-2*half}Z`,faint,1,'#f6edd7')+guide(240,57,240,162)+label(82,110,'p형')+label(394,110,'n형')+
+    series(6,i=>{const off=10+15*i,opacity=Math.max(0,Math.min(1,(half-off)/8));return `<g opacity="${opacity}">`+label(240-off,91,'−')+label(240+off,91,'+')+label(240-off,142,'−')+label(240+off,142,'+')+'</g>'})+
+    arrow(240+half-7,110,240-half+7,110)+label(240,50,'공핍층 내부의 전기장')+bracket(240-half,240+half,171,'W = '+format(w,2,'µm'));
+  return [art,[['역전압',format(vr,2,'V')],['공핍층 폭',format(w,2,'µm')],['접합 정전용량',format(11.7*vac/w,1,'pF')]],format(vr,2,'V')];
+}
+const scenes=[chargePlot,plates,concentric,wires,fieldMap,poisson,coaxProbe,junction];
+const $=id=>document.getElementById(id);
+let section=0,mode=0,progress=0,frame=0,state='ready',prediction=null;
+function lessonValue(value){return Array.isArray(value)?value[mode]:value;}
+function paint(){
+  const [art,measurements,parameter]=scenes[section](progress,mode);
+  $('diagram').innerHTML=art;
+  $('diagram').setAttribute('aria-label',lessons[section].lab+' · '+parameter);
+  const tiles=$('metrics');
+  measurements.forEach(([name,value],i)=>{
+    if(!tiles.children[i]){
+      const cell=document.createElement('div');cell.className='metric';
+      cell.append(document.createElement('small'),document.createElement('strong'));tiles.append(cell);
+    }
+    const cell=tiles.children[i];
+    if(cell.firstChild.textContent!==name)cell.firstChild.textContent=name;
+    if(cell.lastChild.textContent!==value)cell.lastChild.textContent=value;
+  });
+  $('scrub').value=Math.round(100*progress);
+  $('scrubLabel').textContent=lessons[section].scrub+' · '+parameter;
+  $('scrub').setAttribute('aria-valuetext',parameter);
+}
+function controls(){
+  const lesson=lessons[section],done=state==='done',ready=state==='ready';
+  $('phase').textContent={ready:'1 · 먼저 예상하기',playing:'2 · 변화 관찰하기',paused:'2 · 멈춰서 살펴보기',done:'3 · 예상과 비교하기'}[state];
+  $('action').textContent={ready:'실험 시작',playing:'일시 정지',paused:'이어서 재생',done:'다시 재생'}[state];
+  $('motionControl').textContent=$('action').textContent;
+  $('restart').hidden=ready;$('scrubber').hidden=ready;
+  for(const [i,button] of Array.from($('options').children).entries()){
+    button.disabled=!ready;button.setAttribute('aria-pressed',String(i===prediction));
+  }
+  const comparison=prediction===null?'':prediction===lessonValue(lesson.correct)?'예상과 일치합니다. ':'선택한 예상과 다릅니다. ';
+  $('feedback').textContent=done?comparison+lessonValue(lesson.result):ready&&prediction!==null?'예상을 기록했습니다. 실험을 시작해 확인하세요.':'';
+}
+function reset(){
+  cancelAnimationFrame(frame);progress=0;state='ready';prediction=null;paint();controls();
+}
+function play(){
+  if(state==='playing'){cancelAnimationFrame(frame);state='paused';controls();return;}
+  if(matchMedia('(max-width:680px)').matches)document.querySelector('.scene').scrollIntoView({block:'start'});
+  if(state==='done')progress=0;
+  const start=performance.now(),base=progress,duration=3600;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){progress=1;state='done';paint();controls();return;}
+  state='playing';controls();
+  function tick(now){
+    progress=Math.max(base,Math.min(1,base+(now-start)/duration));paint();
+    if(progress<1)frame=requestAnimationFrame(tick);
+    else{state='done';controls();}
+  }
+  frame=requestAnimationFrame(tick);
+}
+function openSection(){
+  const n=Number(/^#s([1-8])$/.exec(location.hash)?.[1]||1);
+  section=n-1;mode=0;const lesson=lessons[section];
+  $('sectionNo').textContent='6장 정전용량  /  6.'+n;
+  for(const [id,value] of Object.entries({heading:lesson.title,intro:lesson.intro,labTitle:lesson.lab,ask:lesson.ask,cue:lesson.cue,formula:lesson.formula,review:lesson.quiz,answer:lesson.ans}))$(id).textContent=value;
+  document.title='6.'+n+' '+lesson.title+' · 전기자기학 복습 노트';
+  $('mode').replaceChildren();$('mode').hidden=!lesson.modes;
+  (lesson.modes||[]).forEach((s,i)=>$('mode').add(new Option(s,i)));
+  $('options').replaceChildren();
+  lesson.choices.forEach((s,i)=>{const button=document.createElement('button');button.textContent=s;button.onclick=()=>{prediction=i;controls()};$('options').append(button)});
+  $('terms').innerHTML=lesson.terms.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('');
+  $('explain').innerHTML=lesson.body.map(s=>'<p>'+s+'</p>').join('');
+  $('solution').open=false;$('jump').value=n;
+  Array.from($('nav').children).forEach((link,i)=>{if(i===section)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')});
+  $('prev').href=n===1?'chapter-05.html#s8':'#s'+(n-1);
+  $('prev').textContent=n===1?'← 5장 유전체 경계조건':'← 6.'+(n-1)+' '+lessons[section-1].title;
+  $('next').hidden=false;
+  if(n<lessons.length){$('next').href='#s'+(n+1);$('next').textContent='6.'+(n+1)+' '+lessons[n].title+' →';}
+  else{$('next').href='chapter-07.html';$('next').textContent='7장 정상자계 →';}
+  $('metrics').replaceChildren();reset();window.scrollTo(0,0);
+}
+lessons.forEach((lesson,i)=>{
+  const link=document.createElement('a');link.href='#s'+(i+1);link.innerHTML='<span>6.'+(i+1)+'</span>'+lesson.title;
+  $('nav').append(link);$('jump').add(new Option('6.'+(i+1)+' '+lesson.title,i+1));
+});
+$('jump').onchange=e=>location.hash='s'+e.target.value;
+$('mode').onchange=e=>{mode=Number(e.target.value);reset()};
+$('action').onclick=play;$('motionControl').onclick=play;$('restart').onclick=reset;
+$('scrub').oninput=e=>{cancelAnimationFrame(frame);progress=Number(e.target.value)/100;state=progress===1?'done':'paused';paint();controls()};
+window.addEventListener('hashchange',openSection);openSection();
+</script>
+
+
+<script src="data/book-index.js"></script>
+<script src="data/chapters/ch06.js"></script>
+<script src="core/book-core.js"></script>
+<script src="core/math-engine.js"></script>
+<script src="core/chapter-runtime.js" defer></script>
+</body></html>

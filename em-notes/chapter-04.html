@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="ko" data-chapter="04">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102f33">
+<title>에너지와 전위 · 전기자기학 복습 노트</title>
+<link rel="stylesheet" href="core/design-tokens.css">
+<link rel="stylesheet" href="core/book-shell.css">
+<link rel="stylesheet" href="chapter-menu.css">
+<script src="chapter-menu.js" defer></script>
+<script src="guided-review.js"></script>
+</head>
+<body>
+<header><div class="mast"><button id="book-toggle" type="button" hidden aria-label="전체 장 목차 열기" aria-haspopup="dialog" aria-controls="book-chapters" aria-expanded="false"><span class="book-burger" aria-hidden="true"></span>목차</button><span class="brand">전기자기학 복습 노트</span><nav class="chapter-step" aria-label="앞뒤 장 이동"><a rel="prev" href="chapter-03.html" aria-label="이전 장, 3장 전속밀도, 가우스의 법칙 및 발산" title="3장 전속밀도, 가우스의 법칙 및 발산">← 3장<span class="chapter-name"> 전속밀도, 가우스의 법칙 및 발산</span></a><a rel="next" href="chapter-05.html" aria-label="다음 장, 5장 도체 및 유전체" title="5장 도체 및 유전체">5장<span class="chapter-name"> 도체 및 유전체</span> →</a></nav></div></header>
+<div class="page"><aside class="rail"><h2 class="railhead">4장 · 에너지와 전위</h2><nav class="navlinks" id="nav" aria-label="4장 목차"></nav><label class="mobile-menu">4장 목차 <select id="jump"></select></label></aside>
+<main><p class="eyebrow" id="sectionNo"></p><h1 id="heading"></h1><p class="intro" id="intro"></p>
+<div class="review-studio"><section class="lab" aria-label="조작 실험"><div class="stage"><div class="stagehead"><span class="stagetitle" id="labTitle"></span><div class="viewtools"><button id="left" aria-label="시점을 왼쪽으로 회전">↶ 회전</button><button id="top">위에서</button><button id="home">기본 시점</button></div></div>
+<canvas class="draw" id="draw" role="img" aria-describedby="readout"></canvas>
+<div class="stagefoot"><div class="legend" id="legend"></div><span>드래그로 시점 회전</span></div></div>
+<div class="readout" id="readout" aria-live="polite"></div>
+<div class="review-playback" id="review-playback" hidden><label for="review-scrub" id="review-position">실험 진행</label><input id="review-scrub" type="range" min="0" max="100" value="0"><button id="review-motion" type="button"></button></div>
+<details class="manual-settings" id="manual-settings"><summary>조건 직접 바꾸기</summary><div class="ctl" id="controls"></div><p class="guide" id="guide"></p></details></section>
+<section class="prediction" aria-labelledby="review-question"><p id="review-phase" class="phase"></p><h2 id="review-question"></h2><p id="review-cue" class="conditions"></p><div class="review-options" id="review-options"></div><p id="review-feedback" aria-live="polite" class="review-feedback"></p><div class="review-actions"><button class="primary" id="review-action" type="button">실험 시작</button><button id="review-reset" type="button" hidden>처음으로</button></div></section></div>
+<div class="reading"><section><h2>개념과 용어</h2><dl class="gloss" id="terms"></dl></section><section><h2 id="mathTitle">그림에서 식으로</h2><div id="explain"></div></section></div>
+<section class="quiz"><h3>스스로 확인하기</h3><p id="question"></p><details id="solution"><summary>풀이 보기</summary><p id="answer"></p></details></section>
+<nav class="next" aria-label="절 이동"><a id="prev">← 이전 절</a><a id="next">다음 절 →</a></nav></main></div>
+<footer>진공의 정전기장 · 전위차는 도착점의 전위에서 출발점의 전위를 뺀 값입니다.</footer>
+<script>
+const lessons=[
+  {
+    title:'전기장 속 점전하를 옮기는 일',
+    intro:'전기장이 오른쪽을 향하는 곳에서 양전하를 오른쪽으로 천천히 옮깁니다. 전기력은 이동을 돕고, 손은 전하가 빨라지지 않게 붙듭니다. 같은 이동에서도 누가 한 일을 세는지에 따라 부호가 달라집니다.',
+    lab:'이동 방향과 시험전하의 부호 바꾸기',legend:['균일한 전기장 E','A에서 B까지의 변위','전기력 F'],
+    controls:[['변위와 +x축의 각',0,180,5,0,'°'],['시험전하 q',-2,2,1,1,'nC']],
+    guide:'전기장은 +x 방향으로 3 V/m, 이동거리는 1 m입니다. 각도를 0°, 90°, 180°로 바꿔 보고, 같은 이동에서 전하의 부호만 바꿔 보세요.',
+    terms:[['전기력이 한 일','힘이 변위 방향으로 작용한 만큼의 에너지 전달입니다. 일정한 장에서는 W장 = qE · Δr입니다. N·m는 J이고, nC × V는 nJ입니다.'],['외력이 한 일','여기서는 전기력과 반대인 힘으로 전하를 천천히 옮깁니다. 운동에너지 변화와 손실이 없으므로 W외부 = −W장입니다.'],['전기적 위치에너지 U','전하의 배치에 따른 에너지입니다. 전기력이 양의 일을 하면 이 에너지는 그만큼 줄어듭니다. ΔU는 도착값에서 출발값을 뺍니다.']],
+    math:'W장 = qEℓ cos θ,     ΔU = W외부 = −W장',
+    body:['균일장 속에서 +1 nC를 장 방향으로 1 m 옮기면 전기력이 한 일은 +3 nJ입니다. 운동에너지가 그대로라면 외부에서는 3 nJ를 회수하고, 계의 위치에너지는 3 nJ 줄어듭니다.','같은 전하를 장에 수직으로 옮기면 전기력은 여전히 작용하지만 힘의 이동방향 성분이 0이어서 일도 0입니다. 손을 놓아 전하를 가속시키는 상황에서는 운동에너지 변화까지 따로 계산합니다.'],
+    q:'−2 nC를 +x 방향으로 1 m 천천히 옮길 때 외부에서 공급하는 에너지는 얼마일까요?',
+    answer:'음전하에 작용하는 전기력은 −x 방향입니다. W장은 −6 nJ, W외부와 ΔU는 +6 nJ입니다. 같은 전기장과 이동경로에서도 전하의 부호가 바뀌면 일의 부호가 바뀝니다.'
+  },
+  {
+    title:'선적분',intro:'점전하에서 멀어질수록 전기장은 약해집니다. 출발점의 장에 전체 이동거리를 곱하면 일을 지나치게 크게 셉니다. 경로를 짧게 나누어 각 구간의 접선 성분과 길이를 곱해 봅시다.',
+    lab:'구간별 직사각형의 넓이를 더하기',legend:['경로 접선 방향의 전기장','중점 근사에 쓴 직사각형'],
+    controls:[['경로의 분할 수 N',1,16,1,2,'개']],
+    guide:'가로축은 원점에서의 거리 r, 세로축은 경로를 따라 잰 장 Eᵣ입니다. N을 늘릴 때 계단의 넓이 합이 곡선 아래 넓이에 어떻게 접근하는지 보세요.',
+    terms:[['선적분','경로 위에서 E · dℓ을 누적한 값입니다. dℓ은 이동 방향의 미소 변위입니다. 장의 접선 성분만 기여합니다.'],['중점 근사','구간 가운데에서 장의 접선 성분을 구하고 구간 길이를 곱해 더합니다. 구간을 충분히 짧게 하면 매끄러운 장에서 적분값에 접근합니다.'],['적분의 단위','(V/m) × m이므로 장의 선적분 단위는 V입니다. 여기에 시험전하를 곱하면 전기력이 한 일(J)이 됩니다.']],
+    math:'∫ᴮₐ E · dℓ ≈ Σ E∥(구간 중점) Δℓ',
+    body:['진공에서 원점에 +1 nC를 둡니다. 이 장에서는 쿨롱 상수를 9.00 × 10⁹ N·m²/C²로 근사합니다. r을 m로 넣으면 방사 방향의 장은 Eᵣ = 9/r² V/m입니다. 1 m에서 3 m로 바깥쪽으로 이동하므로 E와 dℓ은 같은 방향입니다.','구간 하나만 쓰면 중점은 2 m이고 추정값은 (9/4) × 2 = 4.5 V입니다. 정확한 적분은 [−9/r]₁³ = 6 V입니다. 경로를 거꾸로 따라가면 장은 그대로이고 dℓ이 반대가 되어 −6 V입니다.'],
+    q:'원점에서 2 m 떨어진 곳에서 반지름을 유지한 채 원호를 따라 움직이면 이 선적분은 얼마일까요?',
+    answer:'0 V입니다. 점전하의 장은 방사 방향이고 원호의 접선은 매 순간 그에 수직입니다. 경로 자체가 길어도 모든 구간에서 E · dℓ = 0입니다.'
+  },
+  {
+    title:'전위차와 전위의 정의',intro:'전압계에는 두 단자가 있습니다. 한 점의 전위를 표시할 때에도 사실은 기준점이 숨어 있습니다. 기준 전위를 바꿔 두 점의 숫자가 함께 바뀌는 모습을 확인해 보세요.',
+    lab:'기준 전위를 바꾼 뒤 두 점의 전위차 읽기',legend:['균일한 전기장 E','출발점 A','도착점 B'],
+    controls:[['원점에 지정한 전위',-5,5,1,0,'V'],['도착점의 x 좌표',-1,2,.25,1,'m']],
+    guide:'E는 +x 방향으로 2 V/m이고 A의 x 좌표는 −1 m입니다. B를 그대로 두고 원점의 전위만 바꿔 보세요. 얇은 선들은 같은 x에서의 등전위면을 자른 흔적입니다.',
+    terms:[['전위차 ΔV','도착점 전위에서 출발점 전위를 뺀 값입니다. 고정된 정전기장에서 ΔV는 외력이 단위 양전하를 천천히 옮기는 데 하는 일입니다. 1 V = 1 J/C입니다.'],['기준 전위','전위의 영점을 선택하기 위한 약속입니다. 전위에 같은 상수를 더해도 모든 전위차와 전기장이 유지됩니다.'],['전위와 위치에너지','V는 그 위치에 외부 원천이 만드는 스칼라이고, 그곳에 시험전하 q를 놓았을 때 위치에너지는 같은 기준에서 U = qV입니다.']],
+    math:'V(B) − V(A) = −∫ᴮₐ E · dℓ,     ΔU = q ΔV',
+    body:['균일장에서 V(x) = V(0) − Eₓx입니다. V(0) = 0 V라면 A(−1 m)는 +2 V, B(+1 m)는 −2 V입니다. 따라서 ΔV = −4 V입니다. 전압계의 양 단자를 B에, 음 단자를 A에 대면 이 부호로 읽습니다.','원점을 +5 V로 지정하면 두 전위는 각각 +7 V와 +3 V가 됩니다. 차이는 여전히 −4 V입니다. 장 방향으로 전위는 감소하며, 이 관계는 그곳에 어떤 시험전하를 놓는지와 무관합니다.'],
+    q:'A에서 B로 갈 때 ΔV = −4 V입니다. −1 nC인 시험전하의 위치에너지는 어떻게 될까요?',
+    answer:'ΔU = (−1 nC)(−4 V) = +4 nJ입니다. 낮은 전위 쪽으로 이동해도 음전하의 위치에너지는 증가할 수 있습니다.'
+  },
+  {
+    title:'점전하에 의한 전위장',intro:'3장에서 점전하의 전기장이 거리의 제곱에 반비례한다는 것을 보았습니다. 그 장을 무한대에서 관측점까지 적분하면 전위는 거리의 1제곱에 반비례합니다.',
+    lab:'구형 등전위면 위에 관측점 놓기',legend:['관측점이 놓인 등전위면','원천 점전하','관측점에서의 장 방향'],
+    controls:[['관측 반지름 r',.5,2,.25,1,'m'],['원천전하 Q',-1,1,2,1,'nC'],['구면 위 방위각',0,360,15,30,'°']],
+    guide:'방위각만 바꿔 P를 같은 구면 위에서 움직이세요. 이어서 반지름을 1 m에서 2 m로 늘려 전위와 전기장 크기의 감소 비율을 비교하세요.',
+    terms:[['전위장','공간의 각 위치에 전위 하나를 대응시킨 스칼라장입니다. 각 위치에서 방향까지 알려 주는 E와 구분해 읽습니다.'],['등전위면','전위가 같은 점을 모은 면입니다. 그 면을 따라 미소 이동하면 전위 변화는 0입니다. E가 0이 아닌 곳에서 E는 등전위면의 법선 방향입니다.'],['무한대 기준','고립된 점전하에서는 거리가 무한대로 갈 때 전위를 0으로 둘 수 있습니다. 점전하가 놓인 r = 0은 이 모형의 특이점입니다.']],
+    math:'V(r) = kQ/r,     Eᵣ(r) = kQ/r²,     V(∞) = 0',
+    body:['방사 방향으로 이동하면 dV = −Eᵣ dr입니다. −∫∞ʳ kQ/s² ds를 계산하면 kQ/r입니다. 거리의 거듭제곱이 하나 줄어든 까닭은 공간을 따라 장을 적분했기 때문입니다.','+1 nC에서 r = 1 m이면 V = 9 V, |E| = 9 V/m입니다. 2 m에서는 각각 4.5 V와 2.25 V/m입니다. 음전하로 바꾸면 같은 위치의 전위 부호와 전기장 방향이 함께 바뀝니다.'],
+    q:'음전하에서 멀어질 때 전위는 증가할까요, 감소할까요?',
+    answer:'무한대를 0으로 두면 점점 덜 음수가 되므로 전위는 증가합니다. 음전하의 전기장은 중심으로 향하고, 중심에서 멀어지는 이동은 장의 반대 방향입니다.'
+  },
+  {
+    title:'여러 전하의 전위와 보존적 성질',intro:'A에서 B까지 곧장 가는 길과 위로 돌아가는 길을 비교해 봅시다. 도중에 지나가는 전위는 다르지만, 도착할 때까지 전기장이 한 일은 두 끝점만으로 정해집니다.',
+    lab:'두 점전하 사이에서 경로별 선적분 비교',legend:['선택한 경로','지금까지 이동한 구간','현재 위치 P'],
+    controls:[['이동 경로',0,2,1,0,'',['직선 A → B','우회 A → B','닫힌 경로 A → B → A']],['경로를 따라간 거리 비율',0,100,1,100,'%']],
+    guide:'각 경로의 중간과 끝을 비교하세요. 누적 선적분은 이동한 구간을 작게 나눠 E · Δℓ을 합산하고, 전위차는 두 점전하의 전위를 직접 더해 별도로 계산합니다.',
+    terms:[['전위의 중첩','같은 기준을 사용한 전위는 스칼라로 더할 수 있습니다. 점전하들의 전위는 Σ kQᵢ/rᵢ입니다. 연속 분포에서는 작은 전하 dq의 기여 k dq/r을 적분합니다.'],['보존장','일정한 두 점 사이의 장의 선적분이 경로에 무관한 장입니다. 정전기장에서 출발점으로 되돌아오는 경로의 선적분은 0입니다.'],['순환','닫힌 경로를 한 바퀴 돌며 장의 접선 성분을 더한 값입니다. 시간에 따라 자속이 변해 유도 전기장이 생기는 경우는 9장에서 따로 다룹니다.']],
+    math:'V(P) = Σ kQᵢ/rᵢ,     ∫ᴾₐ E · dℓ = V(A) − V(P),     ∮ E · dℓ = 0',
+    body:['(−1, 0) m에 +1 nC, (+1, 0) m에 −1 nC를 놓고 A = (−1, 1), B = (+1, 1) m를 택합니다. A의 전위는 9 − 9/√5 ≈ +4.98 V이고 B는 −4.98 V입니다.','직선으로 가도, y = 2 m까지 올라갔다 내려와도 A → B의 선적분은 약 +9.95 V입니다. B에서 A로 돌아오는 구간에서는 −9.95 V가 더해집니다. 그림에 나타난 수치적분과 전위차는 표시 자릿수와 분할 오차 범위에서 일치합니다.'],
+    q:'두 전하의 중점에서 전위가 0이면 전기장도 0일까요?',
+    answer:'중점에서 +전위와 −전위는 상쇄됩니다. 하지만 양전하에서 나오는 장과 음전하로 들어가는 장은 모두 오른쪽을 향해 더해집니다. 그 점의 전위값 하나로 장의 크기를 정할 수 없습니다.'
+  },
+  {
+    title:'전위 경도와 전기장',intro:'지형도에서 같은 높이 차이의 등고선이 촘촘하면 경사가 큽니다. 전위 지도도 같습니다. 같은 전위차를 더 짧은 거리에서 지나면 그 방향의 전기장 성분이 더 큽니다.',
+    lab:'등전위선과 가장 가파른 변화 방향',legend:['등전위선과 전위 곡면','관측점 P','전기장 E'],
+    controls:[['등전위 타원의 긴 반지름 s',.5,1.5,.25,1,'m'],['타원 위의 위치각',0,360,5,0,'°']],
+    guide:'같은 타원을 따라 P를 돌리세요. 전위와 장의 크기 중 무엇이 변하는지 보세요. 바닥은 실제 xy 평면이고 위쪽 격자의 높이는 전위값을 나타냅니다.',
+    terms:[['경도 또는 기울기 ∇V','전위가 가장 빠르게 증가하는 방향을 가리키는 벡터입니다. 그 크기는 그 방향으로 단위 거리당 증가하는 전위입니다.'],['방향미분','단위벡터 u 방향으로 이동할 때의 전위 변화율입니다. dV/ds = ∇V · u입니다. 등전위선의 접선 방향에서는 0입니다.'],['마이너스 부호','양의 시험전하에 작용하는 전기력은 전위가 가장 빠르게 감소하는 쪽을 향합니다. 그래서 E = −∇V이고 단위는 V/m입니다.']],
+    math:'E = −∇V,     Eₓ = −∂V/∂x,     Eᵧ = −∂V/∂y',
+    body:['실험에서는 V = 6 V − b(x² + 2y²), b = 1 V/m²로 둡니다. x, y를 각각 미분하면 E = (2bx, 4by, 0)입니다. 바닥의 타원은 x² + 2y² = s²이므로 그 타원 위의 전위는 6 V − bs²로 일정합니다.','s = 1 m일 때 (1, 0) m와 (0, 1/√2) m에서 전위는 모두 5 V입니다. 그런데 장의 크기는 각각 2 V/m와 약 2.83 V/m입니다. 후자에서 같은 전위 차이만큼 떨어진 이웃 등전위선까지의 거리가 더 짧습니다.'],
+    q:'전기장이 강한 곳이라면 전위도 반드시 높을까요?',
+    answer:'장의 크기는 전위의 공간 변화율로 정해집니다. 이 실험의 중심은 전위가 6 V로 가장 높지만, ∂V/∂x와 ∂V/∂y가 모두 0이어서 E도 0입니다.'
+  },
+  {
+    title:'전기 쌍극자',intro:'같은 크기의 양전하와 음전하를 가까이 놓으면 총전하는 0입니다. 멀리서 볼 때 두 전하까지의 거리에 작은 차이가 남아, 방향에 따라 양·음 또는 0인 전위가 나타납니다.',
+    lab:'두 점전하의 정확한 전위와 원거리 근사',legend:['쌍극자 모멘트 p','두 전하와 관측점까지의 거리','관측점 P'],
+    controls:[['중심에서 거리 r',.5,2.5,.25,1,'m'],['+x축에서 잰 각 θ',0,180,5,45,'°']],
+    guide:'θ = 0°에서 거리를 늘려 정확값과 근삿값의 차이를 보세요. θ = 90°에서는 두 전하까지의 거리가 같아집니다.',
+    terms:[['쌍극자','크기가 같고 부호가 반대인 전하 한 쌍입니다. 이 실험에서는 −1 nC와 +1 nC가 x축 위에서 d = 0.4 m 떨어져 있습니다.'],['쌍극자 모멘트 p','크기는 qd, 방향은 음전하에서 양전하 쪽입니다. 전하 분리 정도를 나타내고 단위는 C·m입니다.'],['원거리 근사','중심에서 관측점까지의 거리 r이 d보다 충분히 클 때 두 전위의 차이를 주된 항으로 근사합니다. θ는 p와 관측 방향 사이의 각입니다.']],
+    math:'V정확 = kq(1/r₊ − 1/r₋),     V원거리 ≈ kp cos θ/r²',
+    body:['양전하를 x = +0.2 m, 음전하를 −0.2 m에 둡니다. p = 0.4 nC·m입니다. +x축에서 r = 1 m일 때 정확한 전위는 9(1/0.8 − 1/1.2) = 3.75 V이고 원거리 근사는 3.60 V입니다.','점전하 단독의 1/r 항은 두 부호가 상쇄합니다. 먼 곳에서 쌍극자 전위의 주된 항은 1/r², 이로부터 얻는 장의 주된 항은 1/r³에 비례합니다. 수직이등분면에서는 두 거리가 같아 전위가 정확히 0입니다.'],
+    q:'θ = 90°에서 전위가 0입니다. 이 점의 전기장은 어느 쪽으로 향할까요?',
+    answer:'두 전하의 수직 성분은 상쇄되고 수평 성분은 음전하 쪽으로 더해집니다. 따라서 장은 −x 방향, 즉 쌍극자 모멘트의 반대 방향입니다.'
+  },
+  {
+    title:'정전기 에너지',intro:'비어 있는 커패시터에 처음 전하를 조금 옮길 때는 전압이 거의 0입니다. 마지막 전하를 옮길 때는 이미 전압이 높습니다. 충전 과정에서 조금씩 해 준 일을 더하면 저장 에너지 식의 ½이 드러납니다.',
+    lab:'충전 곡선 아래 넓이와 장에 저장된 에너지',legend:['전압–전하 직선','축적된 에너지에 해당하는 넓이','현재 충전 상태'],
+    controls:[['현재 단자전압',0,10,.5,5,'V'],['극판 사이 거리',.5,2,.25,1,'mm']],
+    guide:'간격을 고정하고 전압을 두 배로 올려 보세요. 삼각형의 밑변과 높이가 각각 어떻게 변할까요? 간격을 바꿀 때는 같은 단자전압에서 서로 다른 커패시터를 비교합니다.',
+    terms:[['조립에 필요한 일','점전하들을 무한히 멀리 떨어진 상태에서 하나씩 천천히 가져오면 이미 놓인 전하들이 만드는 전위에 대해 일을 합니다. 두 전하의 상호작용 에너지는 kq₁q₂/r입니다.'],['쌍의 중복과 ½','여러 점전하에서 U = ½Σ qᵢV다른전하(rᵢ)입니다. V에서 자기 자신은 제외하며 ½은 같은 쌍을 두 번 세는 것을 바로잡습니다.'],['에너지 밀도','진공에서 단위 부피당 장에 저장된 에너지는 u = ½ε₀|E|²입니다. 단위는 J/m³입니다. 선형 유전체에서는 u = ½E · D로 씁니다.']],
+    math:'U = ∫₀ᑫ v(q′) dq′ = ½QV = ½CV² = Q²/(2C)',
+    body:['면적 0.01 m²의 평행판 두 장 사이가 진공이고 가장자리 효과는 무시합니다. ε₀ ≈ 8.854 × 10⁻¹² F/m, C = ε₀A/d입니다. 충전 중에는 v(q′) = q′/C이므로 전압–전하 그래프 아래 넓이는 삼각형 넓이입니다.',
+      'd = 1 mm, V = 5 V이면 C = 88.54 pF, Q = 0.4427 nC이고 U ≈ 1.107 nJ입니다. 극판 사이 장 E = V/d를 사용해도 U = (½ε₀E²)Ad로 같은 값이 나옵니다. 이 비교가 회로에서 말하는 저장 에너지와 공간의 전기장을 연결합니다.'],
+    q:'같은 커패시터에서 전압을 5 V에서 10 V로 높이면 전하와 저장 에너지는 각각 몇 배일까요?',
+    answer:'Q = CV이므로 전하는 2배입니다. 삼각형의 밑변 Q와 높이 V가 모두 2배이므로 저장 에너지는 4배입니다. d = 1 mm에서는 약 1.107 nJ에서 4.427 nJ로 증가합니다.'
+  }
+];
+</script>
+<script>
+const $=id=>document.getElementById(id);
+const canvas=$('draw'), ctx=canvas.getContext('2d');
+const color=['#176b57','#a4571d','#764e86'], zero=[0,0,0], rad=Math.PI/180;
+const plus=(a,b)=>a.map((v,i)=>v+b[i]), times=(a,s)=>a.map(v=>v*s);
+const norm=a=>Math.hypot(...a), deg=x=>x*rad;
+const fmt=(v,d=2)=>Number((Math.abs(v)<0.5*10**(-d)?0:v).toFixed(d)).toString();
+const tuple=(v)=>'('+v.map(x=>fmt(x)).join(', ')+')';
+let current=0,values=[],yaw=-55*rad,pitch=25*rad,width,height,scale;
+const cache=new Map();
+function project([x,y,z]){
+  const right=-x*Math.sin(yaw)+y*Math.cos(yaw);
+  const forward=x*Math.cos(yaw)+y*Math.sin(yaw);
+  return [width*.50+scale*right,height*.53-scale*(z*Math.cos(pitch)-forward*Math.sin(pitch))];
+}
+function path(points,stroke,lw=1,dash=[],fill=null){
+  ctx.beginPath();
+  points.forEach((p,i)=>{const [x,y]=project(p);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
+  if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
+  ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([]);
+}
+function caption(p,t,c,dx=6,dy=-6){
+  const [x,y]=project(p);ctx.font='600 13px "Malgun Gothic",sans-serif';ctx.lineJoin='round';
+  ctx.strokeStyle='#f5f5ed';ctx.lineWidth=3;ctx.strokeText(t,x+dx,y+dy);
+  ctx.fillStyle=c;ctx.fillText(t,x+dx,y+dy);
+}
+function dot(p,c,r=3){
+  const [x,y]=project(p);ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+}
+function arrow(from,vector,c,lw=2.5,dash=[]){
+  if(norm(vector)<1e-9)return;
+  const end=plus(from,vector),[a,b]=project(from),[x,y]=project(end),len=Math.hypot(x-a,y-b);
+  if(len<2){dot(end,c,Math.max(2,lw));return}
+  const ux=(x-a)/len,uy=(y-b)/len,head=Math.min(len*.5,lw*2.7+2);
+  ctx.strokeStyle=c;ctx.lineWidth=lw;ctx.setLineDash(dash);
+  ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(x-head*.67*ux,y-head*.67*uy);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-head*ux+head*.43*uy,y-head*uy-head*.43*ux);
+  ctx.lineTo(x-head*ux-head*.43*uy,y-head*uy+head*.43*ux);ctx.closePath();ctx.fill();
+}
+function curve(fn,a,b,c,lw=1,dash=[]){
+  const points=Array.from({length:65},(_,i)=>fn(a+(b-a)*i/64));
+  path(points,c,lw,dash);
+}
+const planar=(r,t)=>[r*Math.cos(t),r*Math.sin(t),0];
+const spherical=(r,t,p)=>[r*Math.sin(t)*Math.cos(p),r*Math.sin(t)*Math.sin(p),r*Math.cos(t)];
+function axes(r){
+  for(let k=-2;k<=2;k++){
+    path([[-2,k,0],[2,k,0]],'#d8dfd3');path([[k,-2,0],[k,2,0]],'#d8dfd3');
+  }
+  for(let i=0;i<3;i++){
+    const end=zero.slice();end[i]=r;
+    path([times(end,-.85),zero],'#9ba99d',1,[3,4]);arrow(zero,end,'#71877a',1);
+    if(i!==2||pitch<1.54)caption(end,['x','y','z'][i],'#304b43',3,-4);
+  }
+  dot(zero,'#4e6559',2.4);
+}
+const [mint,gold,lilac]=color;
+const tau=2*Math.PI;
+const coulomb=9; // Use metres and nC for potential in volts.
+function mark(p,label,c,dx=5,dy=-8){
+  dot(p,c,4);caption(p,label,c,dx,dy);
+}
+function fieldRows(strength){
+  for(const y of [-.8,0,.8])for(const x of [-1.85,-.65,.55]){
+    arrow([x,y,0],[strength,0,0],mint,1.5);
+  }
+}
+function workLab([angle,q]){
+  const start=[-.2,0,0],s=planar(1,angle*rad),end=plus(start,s);
+  fieldRows(.8);arrow(start,s,gold,4);
+  arrow(end,[q*.32,0,0],lilac,3);mark(start,'A',gold,-13,16);mark(end,'B',lilac,4,-9);
+  const w=3*q*s[0];
+  return '전기력이 한 일 = '+fmt(w)+' nJ   ·   외력이 한 일 = '+fmt(-w)+' nJ\n위치에너지 변화 ΔU = '+fmt(-w)+' nJ   ·   전위차 = '+fmt(-3*s[0])+' V';
+}
+// Draw labelled graph axes in the same rotatable plane as their data.
+function graphAxes(X,Y,xLabel,yLabel){
+  arrow([-1.7,-1.05,0],[3.55,0,0],'#586e62',1.5);
+  arrow([-1.7,-1.05,0],[0,2.55,0],'#586e62',1.5);
+  caption([1.68,-1.05,0],xLabel,'#39574c',-22,34);
+  caption([-1.7,1.5,0],yLabel,'#39574c',0,-7);
+  for(const [tick,pos] of X)caption([pos,-1.05,0],tick,'#55685c',-3,15);
+  for(const [tick,pos] of Y)caption([-1.7,pos,0],tick,'#55685c',-17,3);
+}
+function integralLab([n]){
+  const p=(r,e)=>[-1.7+(r-1)*1.55,-1.05+e*.24,0];
+  graphAxes([['1',-1.7],['2',-.15],['3',1.4]],[['0',-1.05],['9',1.11]],'r (m)','Eᵣ (V/m)');
+  let approx=0;
+  for(let i=0;i<n;i++){
+    const lo=1+2*i/n,hi=lo+2/n,mid=(lo+hi)/2,e=coulomb/mid**2;
+    path([p(lo,0),p(lo,e),p(hi,e),p(hi,0)],gold,1,[],'#a4571d38');
+    dot(p(mid,e),gold,2.2);approx+=e*(hi-lo);
+  }
+  curve(r=>p(r,coulomb/r**2),1,3,mint,2.6);
+  return '중점 근사 = '+fmt(approx,4)+' V   ·   정확한 선적분 = 6 V\n차이의 크기 = '+fmt(Math.abs(6-approx),4)+' V   ·   구간 길이 = '+fmt(2/n,3)+' m';
+}
+function voltageLab([reference,x]){
+  for(let i=-1.5;i<=2;i+=.5)path([[i,-1,0],[i,1,0]],'#5a7e78',1,[4,3]);
+  fieldRows(.7);const A=[-1,0,0],B=[x,0,0];
+  mark(A,'A',gold,-15,19);mark(B,'B',lilac,4,-8);
+  const va=reference+2,vb=reference-2*x;
+  return 'V(A) = '+fmt(va)+' V   ·   V(B) = '+fmt(vb)+' V\n전위차 V(B) − V(A) = '+fmt(vb-va)+' V';
+}
+function pointLab([r,q,angle]){
+  for(const th of [Math.PI/4,Math.PI/2,3*Math.PI/4])curve(p=>spherical(r,th,p),0,tau,mint,1);
+  for(let i=0;i<6;i++)curve(th=>spherical(r,th,i*Math.PI/3),0,Math.PI,mint,1);
+  const p=planar(r,angle*rad);path([zero,p],'#8fad9f',1,[3,4]);
+  mark(zero,q>0?'+Q':'−Q',gold);arrow(p,planar(q*.54,angle*rad),lilac,3.5);mark(p,'P',lilac,4,15);
+  return '전위 V = '+fmt(coulomb*q/r,3)+' V   ·   방사 성분 Eᵣ = '+fmt(coulomb*q/r**2,3)+' V/m\n|E| = '+fmt(coulomb/r**2,3)+' V/m   ·   기준 V(∞) = 0 V';
+}
+const plusQ=[-1,0,0],minusQ=[1,0,0],A=[-1,1,0],B=[1,1,0];
+const sub=(p,q)=>p.map((v,i)=>v-q[i]);
+function pairPotential(p){
+  return coulomb/norm(sub(p,plusQ))-coulomb/norm(sub(p,minusQ));
+}
+function segmentIntegral(a,b){
+  const delta=sub(b,a),n=Math.max(1,Math.ceil(norm(delta)*100)),dl=times(delta,1/n);
+  let sum=0;
+  for(let j=0;j<n;j++){
+    const p=plus(a,times(dl,j+.5)),r1=sub(p,plusQ),r2=sub(p,minusQ);
+    const e=plus(times(r1,coulomb/norm(r1)**3),times(r2,-coulomb/norm(r2)**3));
+    sum+=e.reduce((total,value,i)=>total+value*dl[i],0);
+  }
+  return sum;
+}
+function pathsLab([kind,percent]){
+  const bypass=[A,[-1,2,0],[1,2,0],B];
+  const pts=kind===0?[A,B]:kind===1?bypass:[...bypass,A];
+  const length=pts.slice(1).reduce((s,p,i)=>s+norm(sub(p,pts[i])),0);
+  let remaining=length*percent/100,integral=0,p=A;
+  path(pts,mint,2.5);
+  for(let i=1;i<pts.length&&remaining>0;i++){
+    const start=pts[i-1],leg=sub(pts[i],start),l=norm(leg),take=Math.min(l,remaining);
+    p=plus(start,times(leg,take/l));path([start,p],gold,4);integral+=segmentIntegral(start,p);remaining-=take;
+  }
+  mark(plusQ,'+q',gold);mark(minusQ,'−q',gold);mark(A,'A',mint,-16,16);mark(B,'B',mint,5,16);mark(p,'P',lilac);
+  return '이동 거리 = '+fmt(length*percent/100)+' m   ·   V(P) = '+fmt(pairPotential(p),3)+' V\n누적 ∫ E·dℓ ≈ '+fmt(integral,3)+' V   ·   V(A) − V(P) = '+fmt(pairPotential(A)-pairPotential(p),3)+' V';
+}
+function gradientLab([s,angle]){
+  const V=(x,y)=>6-x*x-2*y*y;
+  const surface=(x,y)=>[x,y,.28*V(x,y)];
+  for(let i=-4;i<=4;i++){
+    curve(t=>surface(i*.4,t),-1.2,1.2,'#537a77');
+    curve(t=>surface(t,i*.3),-1.6,1.6,'#537a77');
+  }
+  const ellipse=(radius,t)=>[radius*Math.cos(t),radius*Math.sin(t)/Math.SQRT2,0];
+  for(const deltaV of [.5,1,1.5,2,2.5])curve(t=>ellipse(Math.sqrt(deltaV),t),0,tau,'#507a74');
+  curve(t=>ellipse(s,t),0,tau,mint,2.2);
+  const p=ellipse(s,angle*rad),[x,y]=p,upper=surface(x,y),ex=2*x,ey=4*y;
+  path([p,upper],gold,1.3,[4,3]);dot(upper,gold,3);arrow(p,[.22*ex,.22*ey,0],lilac,3.5);mark(p,'P',gold);
+  return 'V(P) = '+fmt(V(x,y),3)+' V   ·   E = '+tuple([ex,ey])+' V/m   (x, y 성분)\n|E| = '+fmt(Math.hypot(ex,ey),3)+' V/m';
+}
+function dipoleLab([r,angle]){
+  const neg=[-.2,0,0],pos=[.2,0,0],p=planar(r,angle*rad);
+  path([neg,p,pos],gold,1,[4,3]);arrow(neg,sub(pos,neg),mint,3);
+  mark(neg,'−',gold,-14,16);mark(pos,'+',gold,3,16);mark(p,'P',lilac);
+  const rp=norm(sub(p,pos)),rm=norm(sub(p,neg)),exact=coulomb*(1/rp-1/rm),far=coulomb*.4*Math.cos(angle*rad)/r**2;
+  return 'r₊ = '+fmt(rp,3)+' m   ·   r₋ = '+fmt(rm,3)+' m   ·   r/d = '+fmt(r/.4)+'\n정확한 전위 = '+fmt(exact,3)+' V   ·   원거리 근사 = '+fmt(far,3)+' V   ·   절대 차이 = '+fmt(Math.abs(exact-far),3)+' V';
+}
+function energyLab([v,d]){
+  const eps=8.854e-12,area=.01,gap=d/1000,c=eps*area/gap,q=c*v,field=v/gap;
+  const p=(chargeNC,volt)=>[-1.7+1.65*chargeNC,-1.05+.22*volt,0];
+  graphAxes([['0',-1.7],['1',-.05]],[['0',-1.05],['10',1.15]],'Q (nC)','v (V)');
+  const end=p(q*1e9,v);
+  path([p(0,0),p(q*1e9,0),end],gold,1.5,[],'#a4571d48');
+  path([p(0,0),p(c*10*1e9,10)],mint,2.5);mark(end,'',lilac);
+  return 'C = '+fmt(c*1e12,2)+' pF   ·   Q = '+fmt(q*1e9,4)+' nC   ·   |E| = '+fmt(field/1000,2)+' kV/m\n삼각형 넓이 ½QV = '+fmt(.5*q*v*1e9,3)+' nJ   ·   장 에너지 ½ε₀E²Ad = '+fmt(.5*eps*field**2*area*gap*1e9,3)+' nJ';
+}
+const experiments=[workLab,integralLab,voltageLab,pointLab,pathsLab,gradientLab,dipoleLab,energyLab];
+function experiment(){return experiments[current](values)}
+function paint(){
+  const box=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
+  width=Math.max(1,box.width);height=Math.max(1,box.height);
+  const pw=Math.round(width*dpr),ph=Math.round(height*dpr);
+  if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
+  const reach=[2.5,2.5,2.6,2.9,2.65,2.8,2.8,2.65][current];
+  scale=Math.min((width-62)/(2*reach),(height-38)/(1.8*reach));
+  const msg=experiment();
+  if($('readout').textContent!==msg)$('readout').textContent=msg;
+}
+function setView(y=[3,5].includes(current)?-65*rad:-90*rad,p=[3,5].includes(current)?24*rad:Math.PI/2){yaw=y;pitch=p;paint()}
+const reviewScenarios = [
+  {
+    start: [0, 1], index: 0, end: 180,
+    ask: "양의 전하를 전기장과 반대 방향으로 옮기면 전기력이 한 일은?",
+    choices: ["양수", "0", "음수"], correct: 2,
+    explanation: "같은 길이를 옮겨도 qEℓ cos θ에서 cos 180° = −1입니다. 전기력이 음의 일을 하고 전기적 위치에너지는 증가합니다."
+  },
+  {
+    start: [2], index: 0, end: 16,
+    ask: "구간을 더 잘게 나누면 중점 근사와 정확한 선적분의 차이는?",
+    choices: ["작아짐", "같음", "커짐"], correct: 0,
+    explanation: "각 직사각형이 더 좁은 구간을 대표합니다. 이 매끄러운 곡선에서 중점 근사의 합은 정확한 값 6 V에 가까워집니다."
+  },
+  {
+    start: [0, 1], index: 0, end: 5,
+    ask: "기준 전위를 5 V 올리면 V(B) − V(A)는?",
+    choices: ["5 V 증가", "그대로", "5 V 감소"], correct: 1,
+    explanation: "두 점 모두 5 V씩 올라갑니다. (−2) − 2와 3 − 7은 모두 −4 V입니다."
+  },
+  {
+    start: [1, 1, 30], index: 0, end: 2,
+    ask: "양의 점전하에서 거리를 두 배로 하면 V와 |E|는?",
+    choices: ["둘 다 ½배", "V는 ¼배, |E|는 ½배", "V는 ½배, |E|는 ¼배"], correct: 2,
+    explanation: "무한원에서 V = 0으로 놓으면 전위는 1/r, 전기장은 1/r²에 비례합니다. 같은 이동에서 서로 다른 비율로 줄어듭니다."
+  },
+  {
+    start: [2, 0], index: 1, end: 100,
+    ask: "우회해서 B를 지난 뒤 A로 돌아오면 누적 선적분은?",
+    choices: ["0", "항상 양수", "이동 거리에 비례"], correct: 0,
+    explanation: "정전기장에서 ∫ E·dℓ = V(출발) − V(도착)입니다. 닫힌 경로의 두 전위가 같아서 한 바퀴의 합이 0입니다. 표시한 수치 적분에는 작은 근사 오차가 있을 수 있습니다."
+  },
+  {
+    start: [1, 0], index: 1, end: 90,
+    ask: "같은 등전위 타원 위에서 90° 이동하면 측정한 전위는?",
+    choices: ["증가", "일정", "감소"], correct: 1,
+    explanation: "타원 위의 모든 점에서 x² + 2y² = 1이므로 V = 5 V입니다. 점마다 전기장의 방향과 크기는 달라질 수 있습니다."
+  },
+  {
+    start: [1, 0], index: 1, end: 90,
+    ask: "쌍극자의 수직이등분면에 도달하면 정확한 전위는?",
+    choices: ["양수", "음수", "0 V"], correct: 2,
+    explanation: "+q와 −q까지의 거리가 같아 두 전위의 대수합은 0입니다. 그 점의 전기장까지 0인 것은 아닙니다."
+  },
+  {
+    start: [5, 1], index: 0, end: 10,
+    ask: "간격이 일정할 때 단자전압을 두 배로 올리면 저장 에너지는?",
+    choices: ["네 배", "두 배", "그대로"], correct: 0,
+    explanation: "C가 일정하면 U = ½CV²입니다. Q–V 그림에서 삼각형의 밑변과 높이가 모두 두 배가 되어 넓이가 네 배입니다."
+  }
+];
+const reviewPlayer = createReviewPlayer(reviewScenarios, {
+  read: () => values.slice(),
+  write: next => {
+    const fields = $('controls').querySelectorAll('input, select');
+    next.forEach((value,i) => {
+      values[i] = value;
+      fields[i].value = String(value);
+      const output = fields[i].parentElement.querySelector('output');
+      if (output) output.textContent = fmt(value,3) + ' ' + lessons[current].controls[i][5];
+    });
+    paint();
+  }
+});
+function go(){
+  reviewPlayer.leave();
+  const match=location.hash.match(/^#s([1-8])$/);current=match?Number(match[1])-1:0;
+  const lesson=lessons[current],n=current+1;
+  document.title='4.'+n+' '+lesson.title+' · 전기자기학 복습 노트';
+  $('sectionNo').textContent='제4장 에너지와 전위  /  4.'+n;$('heading').textContent=lesson.title;
+  $('intro').textContent=lesson.intro;$('labTitle').textContent=lesson.lab;$('guide').textContent=lesson.guide;
+  canvas.setAttribute('aria-label',lesson.lab+' 3차원 그림. '+lesson.guide);
+  $('terms').innerHTML=lesson.terms.map(([name,text])=>'<dt>'+name+'</dt><dd>'+text+'</dd>').join('');
+  $('explain').innerHTML='<p class="math">'+lesson.math+'</p>'+lesson.body.map(t=>'<p>'+t+'</p>').join('');
+  $('question').textContent=lesson.q;$('answer').textContent=lesson.answer;$('solution').open=false;
+  $('legend').innerHTML=lesson.legend.map((t,i)=>'<span style="--sw:'+color[i]+'">'+t+'</span>').join('');
+  values=cache.get(current)||lesson.controls.map(c=>c[4]);cache.set(current,values);
+  $('controls').replaceChildren();lesson.controls.forEach(([name,min,max,step,start,unit,options],i)=>{
+    if(options){
+      const label=document.createElement('label'),select=document.createElement('select');
+      label.className='choice';label.append(document.createTextNode(name),select);
+      options.forEach((name,j)=>select.add(new Option(name,j)));
+      select.value=String(values[i]);select.addEventListener('change',()=>{values[i]=Number(select.value);paint()});
+      $('controls').append(label);return;
+    }
+    const label=document.createElement('label'),input=document.createElement('input'),out=document.createElement('output');
+    label.className='slider';input.type='range';input.min=min;input.max=max;input.step=step;input.value=values[i];
+    input.setAttribute('aria-label',name);out.textContent=fmt(values[i])+' '+unit;
+    label.append(document.createTextNode(name),out,input);$('controls').append(label);
+    input.addEventListener('input',()=>{values[i]=Number(input.value);out.textContent=fmt(values[i])+' '+unit;paint()});
+  });
+  $('jump').value=String(n);
+  [...$('nav').children].forEach((link,i)=>{if(i===current)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')});
+  for(const [id,step] of [['prev',-1],['next',1]]){
+    const a=$(id),to=current+step;a.hidden=to<0||to>=lessons.length;
+    if(!a.hidden){a.href='#s'+(to+1);a.textContent=(step<0?'← ':'')+'4.'+(to+1)+' '+lessons[to].title+(step>0?' →':'')}
+  }
+  if(n===lessons.length){
+    const next=$('next');next.hidden=false;next.href='chapter-05.html';
+    next.textContent='5장 도체 및 유전체 →';
+  }
+  if(n===1){const prev=$('prev');prev.hidden=false;prev.href='chapter-03.html#s5';prev.textContent='← 3장 마지막 절';}
+  setView();reviewPlayer.open(current,lesson);window.scrollTo(0,0);
+}
+lessons.forEach((lesson,i)=>{
+  const link=document.createElement('a');link.href='#s'+(i+1);link.innerHTML='<span>4.'+(i+1)+'</span>'+lesson.title;$('nav').append(link);
+  $('jump').add(new Option('4.'+(i+1)+' '+lesson.title,i+1));
+});
+$('jump').addEventListener('change',()=>location.hash='s'+$('jump').value);
+$('left').addEventListener('click',()=>setView(yaw-30*rad,pitch));
+$('top').addEventListener('click',()=>setView(-Math.PI/2,Math.PI/2));
+$('home').addEventListener('click',()=>setView());
+let drag=null;
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,id:e.pointerId}});
+canvas.addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  yaw-=(e.clientX-drag.x)*.009;pitch=Math.max(-1.50,Math.min(Math.PI/2,pitch+(e.clientY-drag.y)*.008));
+  drag.x=e.clientX;drag.y=e.clientY;paint();
+});
+canvas.addEventListener('lostpointercapture',()=>drag=null);
+window.addEventListener('hashchange',go);window.addEventListener('resize',paint);go();
+</script>
+
+
+<script src="data/book-index.js"></script>
+<script src="data/chapters/ch04.js"></script>
+<script src="core/book-core.js"></script>
+<script src="core/math-engine.js"></script>
+<script src="core/chapter-runtime.js" defer></script>
+</body>
+</html>

@@ -9,7 +9,9 @@ header:has(#book-toggle) {
 }
 
 .mast .brand {
-  flex: 1;
+  flex: 1 0 auto;
+  min-width: max-content;
+  white-space: nowrap;
 }
 
 #book-toggle {
@@ -198,6 +200,10 @@ body:has(#book-chapters[open]) {
     min-height: 44px;
   }
   .mast .brand {
+    flex: 1 1 auto;
     min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }

@@ -28,6 +28,9 @@
   color: var(--header-ink);
   text-decoration: none;
   margin-inline-end: auto;
+  flex: 1 0 auto;
+  min-width: max-content;
+  white-space: nowrap;
 }
 
 .mast small {
@@ -201,6 +204,8 @@
 .rail nav a span {
   font: 600 var(--text-xs) var(--mono);
   color: var(--dim);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .navlinks a:hover,
@@ -350,6 +355,11 @@ h3 {
 
 .stage {
   scroll-margin-top: 72px;
+  background: #f5f5ed;
+  color: var(--ink);
+}
+
+.stage:has(.stagehead-dark) {
   background: var(--stage-bg);
   color: var(--stage-ink);
 }
@@ -394,12 +404,27 @@ h3 {
 }
 
 .stagehead {
+  border-bottom: 1px solid var(--line);
+  background: #fafbf4;
+  color: #233d34;
+}
+
+.stagehead-dark {
   border-bottom: 1px solid var(--stage-line);
+  background: var(--stage-bg);
+  color: var(--stage-ink);
 }
 
 .stagefoot {
   font-size: var(--text-xs);
+  border-top: 1px solid var(--line);
+  background: #fafbf4;
+  color: #30493d;
+}
+
+.stagefoot-dark {
   border-top: 1px solid var(--stage-line);
+  background: var(--stage-bg);
   color: #c4d7d1;
 }
 
@@ -415,9 +440,9 @@ h3 {
 }
 
 .viewtools button {
-  background: transparent;
-  color: var(--stage-ink);
-  border: 1px solid #627e7c;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid #aebeb3;
   border-radius: var(--radius);
   font-size: var(--text-xs);
   padding: 4px 10px;
@@ -425,6 +450,16 @@ h3 {
 }
 
 .viewtools button:hover {
+  background: var(--surface-muted);
+}
+
+.stagehead-dark .viewtools button {
+  background: transparent;
+  color: var(--stage-ink);
+  border: 1px solid #627e7c;
+}
+
+.stagehead-dark .viewtools button:hover {
   background: #234748;
 }
 
@@ -1278,6 +1313,14 @@ footer {
 }
 
 @media (max-width: 740px) {
+  .mast-header,
+  header:has(#book-toggle),
+  header {
+    position: static;
+  }
+  .mast-tools {
+    width: 100%;
+  }
   .review-studio,
   .studio,
   .reading,
@@ -1290,7 +1333,18 @@ footer {
   .studio button,
   .mast-btn,
   .btn-inline,
-  .viewtools button {
+  .viewtools button,
+  .mode-select,
+  .labhead select,
+  .mobile select,
+  .mobile-menu select,
+  .concept-chip {
+    min-height: 44px;
+  }
+  .review-options button,
+  .options button,
+  .confidence-options button {
+    min-width: 44px;
     min-height: 44px;
   }
   .motionControl {
@@ -1312,6 +1366,12 @@ footer {
 /* Phase 2-3: Interactive MathML, Symbol Inspector, Concept Links, Concept Map & Remediation */
 .em-math-wrap {
   overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 0;
+}
+
+.formula-item .em-math-wrap {
+  padding: 6px 0;
 }
 
 .em-math-wrap math {
@@ -1450,12 +1510,12 @@ footer {
 .concept-map-svg {
   display: block;
   width: 100%;
-  min-width: 780px;
+  min-width: 0;
   height: auto;
 }
 
 .cm-edge {
-  stroke: #9ab0a9;
+  stroke: #647f79;
   stroke-width: 1.6;
   fill: none;
 }
@@ -1477,9 +1537,12 @@ footer {
 }
 
 .cm-edge.is-dimmed,
-.cm-duality.is-dimmed,
+.cm-duality.is-dimmed {
+  opacity: 0.35;
+}
+
 .cm-node.is-dimmed {
-  opacity: 0.24;
+  opacity: 0.5;
 }
 
 .cm-node {
@@ -1522,7 +1585,7 @@ footer {
 .cm-node .cm-sub {
   font-size: 10px;
   font-family: var(--mono), var(--sans);
-  fill: var(--dim);
+  fill: #354b49;
 }
 
 .cm-detail {
@@ -1585,5 +1648,8 @@ footer {
 @media (max-width: 740px) {
   .remediation-steps {
     grid-template-columns: 1fr;
+  }
+  .concept-map-svg {
+    min-width: 680px;
   }
 }

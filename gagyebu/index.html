@@ -219,6 +219,12 @@
 
   /* 잠금 */
   body.locked .blurable { filter: blur(7px); pointer-events: none; user-select: none; }
+  /* 암호가 있으면 잠긴 동안 화면 전체를 가리고 암호 창만 */
+  body.lockscreen > :not(#unlock):not(#splash):not(script) { visibility: hidden !important; }
+  body.lockscreen { overflow: hidden; }
+  body.lockscreen #unlock { display: grid; background: #0d0b0a; }
+  body.lockscreen #unlock [data-close] { display: none; }
+  .sample-tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; background: rgba(255,170,90,.18); color: #ffb978; }
   .modal { position: fixed; inset: 0; z-index: 20; display: none; place-items: center; padding: 16px; background: rgba(13,11,10,.65); }
   .modal.on { display: grid; }
   .modal .box { width: min(360px, 100%); padding: 24px; }
@@ -401,7 +407,7 @@
 <div class="modal" id="unlock">
   <form class="box glass" id="unlockForm">
     <h2>암호 입력</h2>
-    <p>숫자를 보려면 설정 탭에서 정한 암호를 입력해 주세요.</p>
+    <p>가계부를 보려면 정해 둔 암호를 입력해 주세요.</p>
     <input class="in" type="password" id="unlockPw" autocomplete="current-password" aria-label="암호">
     <div class="form-msg err" id="unlockMsg"></div>
     <div class="btns-r"><button type="button" class="btn" id="unlockBio" hidden style="margin-right:auto">지문으로 풀기</button><button type="button" class="btn" data-close>취소</button><button class="btn primary">풀기</button></div>
@@ -857,8 +863,9 @@ const CACHE_KEY = 'gagyebu-dashboard-cache-v4';
 const LOCK_KEY = 'gagyebu-dashboard-lock-v1';
 const PREF_KEY = 'gagyebu-dashboard-prefs-v1';
 // 고칠 때마다 APP_VERSION을 올리고 CHANGES 맨 앞에 한 줄 추가해요. '새 버전 확인'이 이 값을 비교해요.
-const APP_VERSION = '1.24';
+const APP_VERSION = '1.25';
 const CHANGES = [
+  ['1.25', '2026-12-20', ['잠금 화면 바꿈: 암호를 정해 두었으면 잠겨 있는 동안 가계부 화면을 모두 가리고 암호 창(지문)만 보여요', '암호를 아직 정하지 않았으면 내 가계부 대신 예시 데이터로 된 샘플 화면을 보여 줘요. 설정에서 암호를 정하면 내 가계부가 보여요']],
   ['1.24', '2026-12-18', ['페이북(가맹점 에서 금액 사용)과 삼성 월렛(₩금액 결제 완료) 알림도 금액·가맹점을 읽어요', '알림 제목을 따로 넘길 수 있어요: #add?title=제목&text=본문']],
   ['1.23', '2026-12-17', ['결제 알림으로 열면 입력 창 위에 받은 알림 문구를 그대로 보여 줘요 (금액·가맹점이 잘못 읽히면 이 문구를 보고 고치거나 알려 주세요)']],
   ['1.22', '2026-12-17', ['결제 알림으로 지출 기록: 주소 끝에 #add?text=알림문구 를 붙여 열면 금액·날짜·가맹점을 읽어 지출 입력 창을 미리 채워요 (MacroDroid 같은 자동화 앱과 연결, 저장은 직접 눌러요)', '같은 가맹점을 전에 기록했으면 그때 대분류를 골라 둬요', '잠겨 있으면 잠금을 푼 뒤에 열고, 로그인하느라 페이지가 다시 열려도 30분 안이면 이어서 열어요']],
@@ -922,15 +929,16 @@ const NS = 'http://www.w3.org/2000/svg';
 /* ── 숫자 표시: 잠겨 있으면 모두 *** ── */
 let locked = true;
 const MASK = '***';
-const won = n => locked ? MASK : Math.round(n).toLocaleString('ko-KR') + '원';
+const hide = () => locked && !(M && M.sample); // 샘플 화면은 가리지 않아요
+const won = n => hide() ? MASK : Math.round(n).toLocaleString('ko-KR') + '원';
 const man = n => {
-  if (locked) return MASK;
+  if (hide()) return MASK;
   const a = Math.abs(n);
   if (a >= 1e8) return (n / 1e8).toFixed(2).replace(/\.?0+$/, '') + '억';
   if (a >= 1e4) return Math.round(n / 1e4).toLocaleString('ko-KR') + '만';
   return Math.round(n).toLocaleString('ko-KR') + '원';
 };
-const pct = v => locked ? MASK : Math.round(v) + '%';
+const pct = v => hide() ? MASK : Math.round(v) + '%';
 const ymLabel = ym => `${Math.floor(ym / 100)}년 ${ym % 100}월`;
 const ymShort = ym => `${String(Math.floor(ym / 100)).slice(2)}.${String(ym % 100).padStart(2, '0')}`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1363,11 +1371,24 @@ const prefs = () => Object.assign({ autoLock: 5 }, store.get(PREF_KEY) || {});
 
 function setLocked(v) {
   locked = v;
-  document.body.classList.toggle('locked', v);
   $('#lockBtn').textContent = v ? '잠금 해제' : '잠그기';
-  if (M) render(M); else renderSettings();
+  syncLockScreen();
+  if (REAL || isSample()) render(REAL || sampleModel()); else { M = null; syncPages(); renderSettings(); }
+  if (v && hasPw()) openUnlock(); else $('#unlock').classList.remove('on');
+}
+// 잠금 화면: 암호가 있으면 화면 전체를 가리고 암호 창만, 암호가 없으면 샘플 화면
+function syncLockScreen() {
+  document.body.classList.toggle('lockscreen', locked && hasPw());
+  document.body.classList.toggle('locked', hide());
+}
+function goSetPw() {
+  show($('.nav button[data-page="settings"]'));
+  openPanel('pw', true);
+  pwMsg('지금은 샘플 화면이에요. 암호를 정하면 내 가계부가 보여요.');
+  setTimeout(() => $('#pwNew').focus(), 50);
 }
 function openUnlock() {
+  if (!hasPw()) return goSetPw();
   $('#unlockMsg').textContent = '';
   $('#unlockPw').value = '';
   $('#unlock').classList.add('on');
@@ -1434,17 +1455,10 @@ $('#bioOn').onclick = async () => {
   }
 };
 $('#bioOff').onclick = () => { store.del(BIO_KEY); bioMsg('껐어요. 암호로만 풀어요.', 'ok'); renderBio(); renderSettings(); };
-const closeUnlock = () => $('#unlock').classList.remove('on');
+const closeUnlock = () => { if (locked && hasPw()) return; $('#unlock').classList.remove('on'); }; // 잠금 화면에서는 닫히지 않아요
 $('#lockBtn').onclick = () => {
   if (!locked) return setLocked(true);
-  if (!hasPw()) {
-    show($('.nav button[data-page="settings"]'));
-    openPanel('pw', true);
-    pwMsg('먼저 암호를 정해 주세요. 정하면 바로 풀려요.');
-    setTimeout(() => $('#pwNew').focus(), 50);
-    return;
-  }
-  openUnlock();
+  openUnlock(); // 암호가 없으면 설정의 암호 정하기로 가요
 };
 $('#unlockForm').onsubmit = async e => {
   e.preventDefault();
@@ -1609,7 +1623,7 @@ function countUp(root) {
     const end = +e.dataset.count, fmt = e.dataset.fmt || 'man';
     const show = v => e.textContent = fmt === 'pct' ? pct(v) : fmt === 'won' ? won(v) : man(v);
     if (e._cu) e._cu.kill(); // 앞서 돌던 숫자 애니메이션이 새 값을 덮어쓰지 않게
-    if (locked) { show(end); return; }
+    if (hide()) { show(end); return; }
     const o = { v: 0 };
     e._cu = gsap.to(o, { v: end, duration: 1.1, ease: 'power2.out', onUpdate: () => show(o.v), onComplete: () => show(end) });
   });
@@ -1619,10 +1633,10 @@ function setNum(sel, v, fmt = 'man') {
   const e = $(sel);
   if (e._cu) { e._cu.kill(); e._cu = null; }
   if (v == null) { delete e.dataset.count; e.textContent = '기록 없음'; e.classList.add('none'); return; }
-  e.classList.remove('none'); e.dataset.count = v; e.dataset.fmt = fmt; e.textContent = locked ? MASK : '0';
+  e.classList.remove('none'); e.dataset.count = v; e.dataset.fmt = fmt; e.textContent = hide() ? MASK : '0';
 }
 const kpi = (label, v, sub, fmt = 'man', chip) =>
-  `<div class="card glass"><div class="label">${label}</div><div class="mid" data-count="${v}" data-fmt="${fmt}">${locked ? MASK : 0}</div>${sub ? `<div class="sub">${sub}</div>` : ''}${chip || ''}</div>`;
+  `<div class="card glass"><div class="label">${label}</div><div class="mid" data-count="${v}" data-fmt="${fmt}">${hide() ? MASK : 0}</div>${sub ? `<div class="sub">${sub}</div>` : ''}${chip || ''}</div>`;
 
 /* ── 계산 ── */
 let M = null, ovYear = null, ovYM = null, spendYM = null, spPage = 1, spTx = [], spTxAll = [];
@@ -1893,7 +1907,7 @@ function renderSpend() {
     const v = (cats.find(c => c.name === n) || { v: 0 }).v, b = (M.budget.find(x => x.cat === n) || { amt: 0 }).amt;
     const r = b ? v / b : null;
     return `<div class="card glass"><div class="row-top"><span class="label">${esc(n)}</span><span class="label">${r == null ? '예산 없음' : pct(r * 100)}</span></div>
-      <div class="mid" data-count="${v}" data-fmt="won">${locked ? MASK : 0}</div>
+      <div class="mid" data-count="${v}" data-fmt="won">${hide() ? MASK : 0}</div>
       <div class="sub">${b ? `예산 ${won(b)} · ${v > b ? `<span style="color:var(--red)">${won(v - b)} 초과</span>` : `${won(b - v)} 남음`}` : '설정 시트에 예산이 없어요'}</div>
       ${hasPrev ? `<div class="sub">${diffHtml(v - pv(n), partial ? '지난달 같은 기간' : '지난달')}</div>` : ''}
       <div class="bar-thin blurable"><span class="${r == null ? '' : r > 1 ? 'over' : r > 0.7 ? '' : 'ok'}" style="width:${r == null ? 0 : Math.min(100, r * 100)}%"></span></div></div>`;
@@ -2082,7 +2096,7 @@ function renderAssets() {
     const head = `<div class="row-top"><span class="label">${esc(l.name)}</span><span class="label">${done ? chipOf('납부 완료', '') : l.endYM ? ymShort(l.endYM) + ' 종료' : ''}</span></div>`;
     const body = done
       ? `<div class="mid" style="color:var(--green)">다 갚았어요</div><div class="sub">원금 ${man(l.principal)}${l.endYM ? ` · ${ymShort(l.endYM)} 종료` : ''}</div>`
-      : `<div class="mid" data-count="${l.monthly || 0}" data-fmt="won">${locked ? MASK : 0}</div><div class="sub">남은 ${l.left ?? '-'}개월 · 남은 금액 약 ${man(l.bal || 0)}</div>`;
+      : `<div class="mid" data-count="${l.monthly || 0}" data-fmt="won">${hide() ? MASK : 0}</div><div class="sub">남은 ${l.left ?? '-'}개월 · 남은 금액 약 ${man(l.bal || 0)}</div>`;
     const foot = done
       ? `<div class="btns-l"><button type="button" class="btn primary" data-done="${esc(loanKey(l))}">완료</button>${ed ? `<button type="button" class="btn" data-loan-edit="${esc(l.name)}">수정</button>` : ''}<span class="sub" style="align-self:center;margin:0">완료를 누르면 목록에서 사라져요</span></div>`
       : `<div class="row-top"><span class="sub" style="margin:0">${l.elapsed ?? 0} / ${l.total ?? '-'}개월 납부</span>${ed ? `<button type="button" class="btn sm" data-loan-edit="${esc(l.name)}">수정</button>` : ''}</div>`;
@@ -2092,11 +2106,11 @@ function renderAssets() {
 
 /* ── 주식 포트폴리오 ── */
 const stCls = v => v > 0 ? 'st-up' : v < 0 ? 'st-dn' : 'st-0';
-const stWon = v => locked ? MASK : (v > 0 ? '+' : '') + won(v);
-const stPct = v => v == null ? '-' : locked ? MASK : (v > 0 ? '+' : '') + v.toFixed(2) + '%';
-const stPrice = (v, cur) => v == null ? '-' : locked ? MASK : cur === 'KRW' ? Math.round(v).toLocaleString('ko-KR') + '원'
+const stWon = v => hide() ? MASK : (v > 0 ? '+' : '') + won(v);
+const stPct = v => v == null ? '-' : hide() ? MASK : (v > 0 ? '+' : '') + v.toFixed(2) + '%';
+const stPrice = (v, cur) => v == null ? '-' : hide() ? MASK : cur === 'KRW' ? Math.round(v).toLocaleString('ko-KR') + '원'
   : (cur === 'USD' ? '$' : cur + ' ') + v.toLocaleString('en-US', { maximumFractionDigits: 4 });
-const stQty = v => locked ? MASK : v.toLocaleString('ko-KR', { maximumFractionDigits: 6 });
+const stQty = v => hide() ? MASK : v.toLocaleString('ko-KR', { maximumFractionDigits: 6 });
 // 계좌 필터: 고른 계좌의 종목만으로 합계·비중·표를 그려요 (선택은 이 브라우저에 기억)
 const NO_ACCT = '(계좌 없음)';
 let stAcct = (prefs().stAcct) || '';
@@ -2129,7 +2143,7 @@ function renderStocks() {
   const top = [...ok].sort((a, b) => b.val - a.val)[0];
   $('#stKpis').innerHTML =
     kpi('평가금액', val, `매입 ${won(cost)}`, 'won') +
-    `<div class="card glass"><div class="label">평가손익</div><div class="mid ${stCls(pl)}" data-count="${pl}" data-fmt="won">${locked ? MASK : 0}</div><div class="sub">수익률 <b class="${stCls(pl)}">${stPct(ret)}</b></div></div>` +
+    `<div class="card glass"><div class="label">평가손익</div><div class="mid ${stCls(pl)}" data-count="${pl}" data-fmt="won">${hide() ? MASK : 0}</div><div class="sub">수익률 <b class="${stCls(pl)}">${stPct(ret)}</b></div></div>` +
     `<div class="card glass"><div class="label">보유 종목</div><div class="mid">${S.length}종목</div><div class="sub">${top && val ? `가장 큰 비중: ${esc(top.name)} ${pct(top.val / val * 100)}` : ''}</div></div>`;
 
   // 비중: 상위 7개 + 기타
@@ -2254,6 +2268,7 @@ async function liveEach(list, get, put, label, msgs, miss) {
   }
 }
 async function liveFetch(force) {
+  if (M && M.sample) return;
   const S = (M && M.stocks) || [];
   const us = [...new Set(S.filter(x => x.cur === 'USD' && x.code).map(x => x.code.toUpperCase()))];
   const kr = [...new Set(S.filter(x => x.cur === 'KRW' && x.code).map(x => krCode(x.code)))];
@@ -2962,7 +2977,7 @@ async function addTableRow(itemId, table, rec, ensure = []) {
   try { await add(); } catch (e) { if (!grew) throw e; await new Promise(r => setTimeout(r, 4000)); await add(); }
 }
 /* ── 엑셀 표 읽기·고치기·지우기 (열 이름 기준) ── */
-function canEdit() { return !!(M && M.form === 'v1' && msSignedIn()); }
+function canEdit() { return !!(M && M.form === 'v1' && !M.sample && msSignedIn()); }
 const wbItemId = async () => msConf().itemId || (await (await graph(msItemPath() + '?$select=id')).json()).id;
 const DATE_COLS = ['날짜', '기준일', '첫 납부일', '마지막 납부일'];
 // 엑셀 값과 비교: 날짜 칸은 날짜끼리, 숫자는 숫자끼리
@@ -3321,7 +3336,7 @@ $('#pwForgot').onclick = () => {
   if (!hasPw()) return pwMsg('아직 정한 암호가 없어요.');
   if (!confirm('암호를 지우면 이 브라우저에 저장해 둔 화면 데이터도 같이 지워요. 엑셀 파일은 그대로예요. 계속할까요?')) return;
   store.del(LOCK_KEY); store.del(CACHE_KEY); store.del(BIO_KEY);
-  M = null; $('#srcName').textContent = '파일을 열어 주세요';
+  M = null; REAL = null; $('#srcName').textContent = '파일을 열어 주세요';
   setLocked(true); syncPages();
   pwMsg('암호와 저장된 화면 데이터를 지웠어요. 새 암호를 정한 뒤 파일을 다시 열어 주세요.', 'ok');
 };
@@ -3330,13 +3345,66 @@ $('#autoLock').addEventListener('click', e => {
   store.set(PREF_KEY, Object.assign(prefs(), { autoLock: +b.dataset.v })); renderSettings();
 });
 $('#clearCache').onclick = () => {
-  if (!M) return;
+  if (!REAL) return;
   if (!confirm('이 브라우저에 저장해 둔 화면 데이터를 지울까요? 엑셀 파일과 암호는 그대로예요.')) return;
-  store.del(CACHE_KEY); M = null; $('#srcName').textContent = '파일을 열어 주세요';
+  store.del(CACHE_KEY); M = null; REAL = null; $('#srcName').textContent = '파일을 열어 주세요';
   renderSettings(); notify('저장된 화면 데이터를 지웠어요. 새로고침이나 파일 열기로 다시 읽을 수 있어요.');
 };
 
 /* ── 화면 전체 ── */
+/* ── 샘플 화면: 암호를 정하기 전에는 실제 가계부 대신 예시 데이터를 보여 줘요 (오늘 날짜 기준으로 만들어요) ── */
+let REAL = null, SAMPLE = null;
+const isSample = () => locked && !hasPw();
+function sampleModel() {
+  if (SAMPLE && SAMPLE.inputYM === nowYM()) return SAMPLE;
+  let seed = 20261220; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = a => a[Math.floor(rnd() * a.length)];
+  const now = new Date(), Y = now.getFullYear(), Mo = now.getMonth() + 1, D = now.getDate(), today = iso({ y: Y, m: Mo, d: D });
+  const mon = k => { const t = new Date(Y, Mo - 1 + k, 1); return { y: t.getFullYear(), m: t.getMonth() + 1, last: new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate() }; };
+  const r10 = v => Math.round(v / 100) * 100;
+  const tx = [['날짜', '대분류', '내용', '금액(원)', 'Needs/Wants', '메모']], inc = [['날짜', '유형', '분류', '내용', '세전 급여', '공제 내역', '금액(원)', '메모']];
+  const ef = [['목표금액', 3000000], ['최저유지액', 1000000], ['시작 잔액', 1200000], ['월 적립계획', 100000], [], ['날짜', '구분', '금액(원)', '사유']];
+  for (let k = -5; k <= 0; k++) {
+    const { y, m, last } = mon(k), upto = k === 0 ? D : last, ds = d => iso({ y, m, d });
+    const add = (d, cat, item, amt, nw) => { if (d <= upto) tx.push([ds(d), cat, item, r10(amt), nw, '']); };
+    add(1, '주거', '월세·관리비', 550000, 'Needs'); add(5, '구독', 'OTT', 13900, 'Wants'); add(5, '구독', '음악 스트리밍', 10900, 'Wants');
+    add(10, '통신', '휴대폰 요금', 55000, 'Needs'); add(15, '보험', '실손보험', 78000, 'Needs');
+    add(20, '공과금', '전기요금', 28000 + rnd() * 30000, 'Needs'); add(22, '공과금', '가스요금', 15000 + rnd() * 50000, 'Needs');
+    for (let d = 1; d <= upto; d++) {
+      if (rnd() < .8) { const it = pick(['점심', '점심', '장보기', '저녁 외식', '카페', '편의점']); add(d, '식비', it, it === '장보기' ? 30000 + rnd() * 50000 : it === '저녁 외식' ? 25000 + rnd() * 35000 : 4000 + rnd() * 9000, 'Needs'); }
+      if (rnd() < .12) add(d, '생활비', pick(['생필품', '다이소', '세탁']), 8000 + rnd() * 30000, 'Needs');
+      if (rnd() < .1) add(d, '여가', pick(['영화', '책', '모임', '운동']), 10000 + rnd() * 40000, 'Wants');
+      if (rnd() < .12) { const c = rnd() < .6; add(d, '차량', c ? '차량 충전' : '톨게이트', c ? 15000 + rnd() * 20000 : 2000 + rnd() * 5000, 'Needs'); }
+    }
+    if (upto >= 25) { inc.push([ds(25), '수입', '급여', '급여', 3600000, '국민연금·건강보험·소득세', 3080000, '']); inc.push([ds(26), '저축', '적금', '적금 자동이체', '', '', 300000, '']); ef.push([ds(26), '적립', 100000, '월 적립']); }
+    if (k === -3) inc.push([ds(12), '수입', '기타수입', '중고 판매', '', '', 120000, '']);
+    if (k === -2) ef.push([ds(18), '사용', 250000, '경조사']);
+  }
+  const past = [['월', '지출', '전기요금', '가스요금', '차량충전', '톨게이트']];
+  for (let k = -11; k <= -6; k++) { const { y, m } = mon(k); past.push([iso({ y, m, d: 1 }), r10(1900000 + rnd() * 400000), r10(30000 + rnd() * 20000), r10(20000 + rnd() * 50000), r10(70000 + rnd() * 50000), r10(10000 + rnd() * 15000)]); }
+  const f = mon(-4), l = mon(7);
+  const wb = XLSX.utils.book_new(), add = (name, aoa) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), name);
+  add('거래', [[], [], [], ...tx]);
+  add('수입', [[], [], [], ...inc]);
+  add('과거월별', [[], [], [], ...past]);
+  add('예산', [[], [], [], ['대분류', '월 예산(원)', '설명', '기본 성격', null, '월 예산 합계', null],
+    ['식비', 450000, '장보기, 외식', 'Needs', null, '예산 시작일', 1], ['생활비', 150000, '생필품', 'Needs'], ['주거', 550000, '월세·관리비', 'Needs'],
+    ['공과금', 90000, '전기·가스', 'Needs'], ['차량', 150000, '충전·톨게이트', 'Needs'], ['통신', 55000, '휴대폰', 'Needs'], ['보험', 78000, '보험료', 'Needs'],
+    ['구독', 24800, 'OTT·음악', 'Wants'], ['여가', 150000, '취미·모임', 'Wants']]);
+  add('고정비', [[], [], [], ['비용 성격', '대분류', '항목', '월 계획액', '납부일', '상태', '비고'],
+    ['정액고정비', '주거', '월세·관리비', 550000, 1, '사용', ''], ['정액고정비', '구독', 'OTT', 13900, 5, '사용', ''], ['정액고정비', '구독', '음악 스트리밍', 10900, 5, '사용', ''],
+    ['정액고정비', '통신', '휴대폰 요금', 55000, 10, '사용', ''], ['정액고정비', '보험', '실손보험', 78000, 15, '사용', ''], ['저축/투자', '저축', '적금', 300000, 26, '사용', '']]);
+  add('자산', [[], [], [], ['유형', '자산명', '기준일', '잔액(원)', '계좌별칭', '비고'],
+    ['현금성', '생활비 통장', today, 2350000, '', ''], ['예금', '정기예금', today, 10000000, '', ''], ['저축', '적금', today, 3600000, '', ''], ['투자', 'ISA', today, 0, 'ISA', '주식 시트와 연동']]);
+  add('할부', [[], [], [], ['유형', '상품·내역', '원금', '연금리(%)', '월 납입', '첫 납부일', '마지막 납부일', '납부일', '현재 잔액(선택)', '비고'],
+    ['할부', '노트북', 1800000, 0, 150000, iso({ y: f.y, m: f.m, d: 10 }), iso({ y: l.y, m: l.m, d: 10 }), 10, '', '']]);
+  add('비상금', [[], [], ...ef]);
+  add('주식', [[], [], [], ['종목명', '종목코드', '계좌', '통화', '수량', '평균단가', '현재가', '환율', '기준일', '메모'],
+    ['예시 ETF A', '', 'ISA', 'KRW', 120, 31000, 34200, '', today, ''], ['예시 주식 B', '', 'ISA', 'KRW', 30, 72000, 68500, '', today, ''],
+    ['예시 해외 C', '', '해외', 'USD', 5, 150, 182.4, 1400, today, '']]);
+  SAMPLE = buildModel(wb, '샘플 데이터');
+  SAMPLE.sample = true;
+  return SAMPLE;
+}
 function syncPages() {
   const id = $('.nav button.on').dataset.page;
   const target = !M && id !== 'settings' ? 'empty' : id;
@@ -3344,12 +3412,16 @@ function syncPages() {
   return $('#' + target);
 }
 function render(model) {
-  M = model;
+  if (model && !model.sample) REAL = model;
+  M = isSample() ? sampleModel() : REAL;
+  syncLockScreen();
+  if (!M) { syncPages(); renderSettings(); return; }
   if (M.form === 'v1') M.inputYM = nowYM(); // 지난달에 저장된 화면 데이터로 열어도 이번 달 기준
   $('#srcName').textContent = `${model.fileName} · ${new Date(model.readAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} 읽음`;
   renderOverview(); renderSpend(); renderAssets(); renderStocks(); renderSettings();
   enter(syncPages());
   liveFetch(); // 열거나 새로 읽을 때마다 (15초 안에 다시 그리면 건너뜀)
+  if (M.sample) { $('#srcName').innerHTML = '예시 데이터<span class="sample-tag">샘플</span> · 암호를 정하면 내 가계부가 보여요'; return; }
   budgetSync(); // 고정비 합계와 엑셀 예산 칸이 다르면 맞춤
   runQuickAdd(); // 결제 알림으로 연 경우 지출 입력 창
 }
@@ -3410,10 +3482,13 @@ function hideSplash() {
   }, Math.max(0, 900 - (performance.now() - splashAt)));
 }
 
+syncLockScreen();
+if (hasPw()) openUnlock();
 (async () => {
   try {
     const c = store.get(CACHE_KEY);
     if (c && c.car) { splashSay('지난 기록을 펼치는 중'); render(c); setStatus('지난번에 읽은 내용이에요. 엑셀을 고쳤다면 새로고침을 눌러 주세요.'); }
+    else if (isSample()) render(sampleModel());
     renderSettings();
     if (canPick && await loadHandle()) $('#reloadBtn').disabled = false;
     else if (!canPick) $('#reloadBtn').style.display = 'none';

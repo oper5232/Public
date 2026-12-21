@@ -864,8 +864,9 @@ const CACHE_KEY = 'gagyebu-dashboard-cache-v4';
 const LOCK_KEY = 'gagyebu-dashboard-lock-v1';
 const PREF_KEY = 'gagyebu-dashboard-prefs-v1';
 // 고칠 때마다 APP_VERSION을 올리고 CHANGES 맨 앞에 한 줄 추가해요. '새 버전 확인'이 이 값을 비교해요.
-const APP_VERSION = '1.26';
+const APP_VERSION = '1.27';
 const CHANGES = [
+  ['1.27', '2026-12-21', ['시세 새로고침 시 먼저 받은 시세부터 현재가와 수익률에 반영하고, 직전 시세보다 오래된 응답은 제외해요.']],
   ['1.26', '2026-12-21', ['주식 탭에서 시세 자동 조회, 종목별 조회 결과·마지막 성공 시각·시세 기준일 표시', '현재가가 없으면 손익과 수익률은 –로 표시하고 API 진단에서 실패 원인을 확인할 수 있어요.']],
   ['1.25', '2026-12-20', ['잠금 화면 바꿈: 암호를 정해 두었으면 잠겨 있는 동안 가계부 화면을 모두 가리고 암호 창(지문)만 보여요', '암호를 아직 정하지 않았으면 내 가계부 대신 예시 데이터로 된 샘플 화면을 보여 줘요. 설정에서 암호를 정하면 내 가계부가 보여요']],
   ['1.24', '2026-12-18', ['페이북(가맹점 에서 금액 사용)과 삼성 월렛(₩금액 결제 완료) 알림도 금액·가맹점을 읽어요', '알림 제목을 따로 넘길 수 있어요: #add?title=제목&text=본문']],
@@ -2213,7 +2214,7 @@ function stView() {
     else if (x.cur === 'KRW' && x.code) {
       // 공공데이터는 전 영업일 종가라서, 엑셀에 더 최근 값(예: PC 스크립트로 받은 장중 값)이 있으면 엑셀 값을 써요
       const k = live.kr[krCode(x.code)];
-      if (k && (x.price == null || !x.date || k.date > x.date)) q = k;
+      if (k && (x.price == null || !x.date || k.date >= x.date)) q = k;
     }
     if (M.sample) return x;
     if (!q && !f) return x;
@@ -2257,7 +2258,7 @@ function quoteFetch(url) {
   return fetch(url, {cache: 'no-store', signal: AbortSignal.timeout(15000)});
 }
 async function fhQuote(sym, key) {
-  const r = await quoteFetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(sym)}&token=${encodeURIComponent(key)}`);
+  const r = await quoteFetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(sym)}&token=${encodeURIComponent(key)}&_=${Date.now()}`);
   if (r.status === 401 || r.status === 403) throw Object.assign(new Error('Finnhub 키가 맞지 않아요'), { fatal: 'key' });
   if (r.status === 429) throw Object.assign(new Error('Finnhub 호출 한도(1분 60회)를 넘었어요. 잠시 뒤 다시 해 주세요'), { fatal: 'limit' });
   if (!r.ok) throw new Error('Finnhub HTTP ' + r.status);
@@ -2315,6 +2316,16 @@ async function liveEach(list, get, put, label, msgs, miss, cur) {
     }
   }
 }
+function publishQuote(cache, code, quote) {
+  const prev = cache[code];
+  if (prev && (quote.date < prev.date || (prev.ts && quote.ts && quote.ts < prev.ts)))
+    throw new Error('이전보다 오래된 응답이라 기존 시세를 유지해요');
+  cache[code] = quote;
+  if ($('.page.on')?.id === 'stocks' && !M?.sample) {
+    renderStocks();
+    countUp($('#stKpis'));
+  }
+}
 async function liveFetch(force) {
   if (M && M.sample) return;
   const S = (M && M.stocks) || [];
@@ -2329,8 +2340,12 @@ async function liveFetch(force) {
   live.busy = true; live.errors.clear(); live.fxError = false; paintLiveBtn();
   const fk = store.get(FH_KEY), dk = store.get(DG_KEY), msgs = [], missUs = [], missKr = [], jobs = [];
   if (hasUsd) jobs.push(ecbUsdKrw().then(f => { live.fx = {...f, at:Date.now()}; }).catch(e => { live.fxError = true; msgs.push('환율 조회 실패 · 기존 환율 사용 (' + e.message + ')'); }));
-  if (us.length && fk) jobs.push(liveEach(us, async s => { const j = await fhQuote(s, fk); return j && j.c > 0 ? { c: j.c, date: j.t ? dIso(new Date(j.t * 1000)) : todayIso(), src: 'fh' } : null; },
-    (s, q) => { live.q[s] = q; }, '현재가', msgs, missUs, 'USD'));
+  if (us.length && fk) jobs.push(liveEach(us, async s => {
+    const j = await fhQuote(s, fk);
+    if (!Number.isFinite(j?.c) || j.c <= 0) return null;
+    if (!(j.t > 0)) throw new Error('시세 기준 시각이 없어요');
+    return {c:j.c, ts:j.t, date:dIso(new Date(j.t * 1000)), src:'fh'};
+  }, (s, q) => { if (store.get(FH_KEY) === fk) publishQuote(live.q, s, q); }, '현재가', msgs, missUs, 'USD'));
   else if (us.length) msgs.push('설정 → 주식 시세에 Finnhub 키를 넣으면 미국 종목 현재가를 받아와요');
   // 주식에서 못 찾은 코드는 ETF에서 찾아요 (한 번 ETF로 찾은 코드는 다음부터 바로 ETF로)
   let etfOff = false;
@@ -2343,7 +2358,7 @@ async function liveFetch(force) {
       etfOff = true; msgs.push('ETF 종가는 data.go.kr에서 금융위원회_증권상품시세정보도 활용 신청해야 받아와요'); return null;
     }
   };
-  if (kr.length && dk) jobs.push(liveEach(kr, krGet, (s, q) => { live.kr[s] = q; }, '종가', msgs, missKr, 'KRW'));
+  if (kr.length && dk) jobs.push(liveEach(kr, krGet, (s, q) => { if (store.get(DG_KEY) === dk) publishQuote(live.kr, s, q); }, '종가', msgs, missKr, 'KRW'));
   else if (kr.length) msgs.push('설정 → 주식 시세에 공공데이터포털 키를 넣으면 국내 종목 종가를 받아와요');
   if (S.some(x => x.cur === 'USD' && !x.code)) msgs.push('종목코드가 빈 USD 종목은 현재가를 받지 않아요');
   await Promise.all(jobs);

@@ -732,7 +732,8 @@
       </div>
     </div>
     <div class="card glass mt">
-      <div class="row-top"><span class="label">보유 종목 <span id="stDate"></span></span><span class="st-btns"><button type="button" class="btn sm" id="stLive" hidden>시세 새로고침</button><button type="button" class="btn sm" id="stSave" hidden>엑셀에 반영</button><button type="button" class="btn sm" id="stAdd" hidden>+ 종목 추가</button></span></div>
+      <div class="row-top"><span class="label">보유 종목 <span id="stDate"></span></span><span class="st-btns"><button type="button" class="btn sm" id="stDiag" hidden>API 진단</button><button type="button" class="btn sm" id="stLive" hidden>시세 새로고침</button><button type="button" class="btn sm" id="stSave" hidden>엑셀에 반영</button><button type="button" class="btn sm" id="stAdd" hidden>+ 종목 추가</button></span></div>
+      <details id="stReport" class="note" hidden><summary style="cursor:pointer">시세 연결 상태</summary><div id="stResult" aria-live="polite"></div></details>
       <div class="scroll-x"><table class="t st-t" id="stTable"></table></div>
       <div class="note">엑셀 주식 시트(tblStocks 표)에 적은 값으로 계산해요. 설정 → 주식 시세에 키를 넣으면 열거나 새로고침할 때 종목코드가 적힌 종목의 시세를 받아와요: 미국은 Finnhub 현재가, 국내는 공공데이터포털(금융위원회)의 전 영업일 종가예요. 국내는 엑셀에 더 최근 날짜의 현재가가 있으면 엑셀 값을 써요. USD 종목의 환율은 유럽중앙은행(ECB) 기준 환율(하루 한 번 발표)로 바꿔서 보여 줘요. 받은 값은 화면에만 쓰고, 엑셀에 반영을 눌러야 엑셀에 저장돼요.
         자산 탭의 '투자' 항목 중 자산명이나 계좌별칭이 종목의 계좌와 같은 항목은 그 계좌 종목들의 평가금액으로 보여 줘요(엑셀에 반영을 누르면 자산 잔액도 함께 저장해요).
@@ -863,8 +864,9 @@ const CACHE_KEY = 'gagyebu-dashboard-cache-v4';
 const LOCK_KEY = 'gagyebu-dashboard-lock-v1';
 const PREF_KEY = 'gagyebu-dashboard-prefs-v1';
 // 고칠 때마다 APP_VERSION을 올리고 CHANGES 맨 앞에 한 줄 추가해요. '새 버전 확인'이 이 값을 비교해요.
-const APP_VERSION = '1.25';
+const APP_VERSION = '1.26';
 const CHANGES = [
+  ['1.26', '2026-12-21', ['주식 탭에서 시세 자동 조회, 종목별 조회 결과·마지막 성공 시각·시세 기준일 표시', '현재가가 없으면 손익과 수익률은 –로 표시하고 API 진단에서 실패 원인을 확인할 수 있어요.']],
   ['1.25', '2026-12-20', ['잠금 화면 바꿈: 암호를 정해 두었으면 잠겨 있는 동안 가계부 화면을 모두 가리고 암호 창(지문)만 보여요', '암호를 아직 정하지 않았으면 내 가계부 대신 예시 데이터로 된 샘플 화면을 보여 줘요. 설정에서 암호를 정하면 내 가계부가 보여요']],
   ['1.24', '2026-12-18', ['페이북(가맹점 에서 금액 사용)과 삼성 월렛(₩금액 결제 완료) 알림도 금액·가맹점을 읽어요', '알림 제목을 따로 넘길 수 있어요: #add?title=제목&text=본문']],
   ['1.23', '2026-12-17', ['결제 알림으로 열면 입력 창 위에 받은 알림 문구를 그대로 보여 줘요 (금액·가맹점이 잘못 읽히면 이 문구를 보고 고치거나 알려 주세요)']],
@@ -2125,6 +2127,18 @@ function renderStocks() {
   $('#stAdd').hidden = !(ed && has);
   $('#stSave').hidden = !(ed && ALL.some(x => x.live || x.fxLive));
   paintLiveBtn();
+  $('#stReport').hidden = !ALL.length || !!M?.sample;
+  const report = [['USD','Finnhub',FH_KEY],['KRW','공공데이터포털',DG_KEY]].map(([cur,label,key]) => {
+    const rows = ALL.filter(x => x.cur === cur);
+    if (!rows.length) return '';
+    const hits = rows.filter(x => {
+      const code = cur === 'USD' ? x.code.toUpperCase() : krCode(x.code);
+      return !live.errors.has(cur+code) && (cur === 'USD' ? live.q : live.kr)[code]?.at;
+    }).length;
+    return label + ' · ' + (!store.get(key) ? '키 없음' : !live.at ? '조회 전' : hits + '/' + rows.length + ' 조회 성공');
+  }).filter(Boolean);
+  if (ALL.some(x => x.cur === 'USD')) report.push('ECB 환율 · ' + (live.fxError ? '조회 실패' : live.fx ? '성공 ' + quoteTime(live.fx.at) : '조회 전'));
+  $('#stResult').innerHTML = [...report, ...live.msgs].map(esc).join('<br>');
   $('#stCharts').hidden = !S.length;
   if (!has) {
     $('#stSub').textContent = "엑셀에서 '주식' 시트를 찾지 못했어요. 종목명·수량·평균단가·현재가 머리글이 있는 표를 만들면 여기에 보여요.";
@@ -2132,18 +2146,19 @@ function renderStocks() {
     return;
   }
   const ok = S.filter(x => !x.noFx), val = sum(ok, x => x.val), cost = sum(ok, x => x.cost), pl = val - cost;
-  const ret = cost ? pl / cost * 100 : null;
+  const incomplete = S.some(x => x.noPrice || x.noFx);
+  const ret = cost && !incomplete ? pl / cost * 100 : null;
   const dates = S.map(x => x.date).filter(Boolean).sort(), d0 = dates[0] || '', d1 = dates[dates.length - 1] || '';
   const warn = [];
   if (S.some(x => x.noFx)) warn.push(`환율이 비어 있는 외화 종목 ${S.filter(x => x.noFx).length}개는 합계에서 빠졌어요`);
-  if (S.some(x => x.noPrice)) warn.push(`현재가가 빈 종목 ${S.filter(x => x.noPrice).length}개는 평균단가로 계산했어요`);
+  if (S.some(x => x.noPrice)) warn.push(`현재가 없는 ${S.filter(x => x.noPrice).length}종목은 평가액에 평균단가를 사용해요. 해당 계좌와 전체 손익은 표시하지 않아요`);
   $('#stSub').innerHTML = S.length
     ? `${stAcct ? `<b>${esc(stAcct)}</b> 계좌만 · ` : '주식 시트 기준 · '}${S.length}종목${d1 ? ` · 현재가 기준일 <b>${d0 && d0 !== d1 ? d0 + ' ~ ' : ''}${d1}</b>` : ''}${liveLine()}${warn.length ? `<br><span style="color:var(--red)">${warn.join(' · ')}</span>` : ''}`
     : `주식 시트에 보유 종목이 없어요. ${ed ? '+ 종목 추가로 넣어 보세요.' : '엑셀 주식 시트에 적거나, 설정에서 Microsoft에 연결하면 여기서 추가할 수 있어요.'}`;
   const top = [...ok].sort((a, b) => b.val - a.val)[0];
   $('#stKpis').innerHTML =
     kpi('평가금액', val, `매입 ${won(cost)}`, 'won') +
-    `<div class="card glass"><div class="label">평가손익</div><div class="mid ${stCls(pl)}" data-count="${pl}" data-fmt="won">${hide() ? MASK : 0}</div><div class="sub">수익률 <b class="${stCls(pl)}">${stPct(ret)}</b></div></div>` +
+    (incomplete ? '<div class="card glass"><div class="label">평가손익</div><div class="mid">–</div><div class="sub">시세 또는 환율 누락</div></div>' : `<div class="card glass"><div class="label">평가손익</div><div class="mid ${stCls(pl)}" data-count="${pl}" data-fmt="won">${hide() ? MASK : 0}</div><div class="sub">수익률 <b class="${stCls(pl)}">${stPct(ret)}</b></div></div>`) +
     `<div class="card glass"><div class="label">보유 종목</div><div class="mid">${S.length}종목</div><div class="sub">${top && val ? `가장 큰 비중: ${esc(top.name)} ${pct(top.val / val * 100)}` : ''}</div></div>`;
 
   // 비중: 상위 7개 + 기타
@@ -2159,16 +2174,16 @@ function renderStocks() {
   $('#stAccts').innerHTML = accs.map((a, i) => { const p = a.val - a.cost; return `<div class="hbar">
       <div class="hbar-top"><span>${esc(a.name)} <span style="color:var(--muted);font-size:12px">· ${a.n}종목</span></span><span><b>${won(a.val)}</b></span></div>
       <div class="track blurable"><span style="width:${a.val / amax * 100}%;background:${COLORS[(i + 3) % COLORS.length]}"></span></div>
-      <div class="sub">손익 <span class="${stCls(p)}">${stWon(p)} (${stPct(a.cost ? p / a.cost * 100 : null)})</span>${val ? ` · 전체의 ${pct(a.val / val * 100)}` : ''}</div></div>`; }).join('');
+      <div class="sub">손익 <span class="${stCls(p)}">${S.some(x => (x.acct || '(계좌 없음)') === a.name && (x.noPrice || x.noFx)) ? '–' : stWon(p) + ' (' + stPct(a.cost ? p / a.cost * 100 : null) + ')'}</span>${val ? ` · 전체의 ${pct(a.val / val * 100)}` : ''}</div></div>`; }).join('');
 
   // 표
   $('#stDate').textContent = '';
   $('#stTable').innerHTML = S.length ? `<tr><th>종목</th><th class="n">수량</th><th class="n">평균단가</th><th class="n">현재가</th><th class="n">평가금액</th><th class="n">손익</th><th class="n">수익률</th><th class="n">비중</th>${ed ? '<th></th>' : ''}</tr>` +
     [...S].sort((a, b) => b.val - a.val).map(x => { const p = x.val - x.cost; return `<tr>
-      <td class="nm">${esc(x.name)}<small>${[x.code, x.acct, x.cur !== 'KRW' ? `${x.cur}${x.fx ? ' · 환율 ' + x.fx.toLocaleString('ko-KR') : ' · 환율 없음'}` : '', x.date ? (x.liveSrc === 'fh' ? 'Finnhub ' : x.liveSrc === 'dg' ? '종가 ' : '기준 ') + x.date.slice(2).replace(/-/g, '.') : ''].filter(Boolean).map(esc).join(' · ')}</small></td>
+      <td class="nm">${esc(x.name)}<small>${[x.code, x.acct, x.cur !== 'KRW' ? `${x.cur}${x.fx ? ' · 환율 ' + x.fx.toLocaleString('ko-KR') : ' · 환율 없음'}` : '', x.date ? (x.liveSrc === 'fh' ? 'Finnhub ' : x.liveSrc === 'dg' ? '종가 ' : '기준 ') + x.date.slice(2).replace(/-/g, '.') : ''].filter(Boolean).map(esc).join(' · ')}</small>${quoteStatus(x)}</td>
       <td class="n">${stQty(x.qty)}</td><td class="n">${stPrice(x.avg, x.cur)}</td><td class="n">${x.noPrice ? '<span style="color:var(--muted)">-</span>' : stPrice(x.price, x.cur)}</td>
-      <td class="n"><b>${x.noFx ? '-' : won(x.val)}</b></td><td class="n ${stCls(p)}">${x.noFx ? '-' : stWon(p)}</td>
-      <td class="n ${stCls(p)}">${stPct(x.cost ? p / x.cost * 100 : null)}</td><td class="n">${val && !x.noFx ? pct(x.val / val * 100) : '-'}</td>
+      <td class="n"><b>${x.noFx ? '-' : won(x.val)}</b></td><td class="n ${stCls(p)}">${x.noFx || x.noPrice ? '-' : stWon(p)}</td>
+      <td class="n ${stCls(p)}">${stPct(!x.noPrice && x.cost ? p / x.cost * 100 : null)}</td><td class="n">${val && !x.noFx ? pct(x.val / val * 100) : '-'}</td>
       ${ed ? `<td><button type="button" class="btn sm" data-stock="${x.i}">수정</button></td>` : ''}</tr>`; }).join('')
     : '';
 }
@@ -2179,6 +2194,18 @@ const FH_KEY = 'gagyebu-finnhub-key', DG_KEY = 'gagyebu-datagokr-key';
 const live = { q: {}, kr: {}, etf: new Set(), fx: null, at: 0, msgs: [], busy: false };
 const dIso = d => iso({ y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() });
 const krCode = c => { c = String(c || '').trim().toUpperCase(); return /^\d{1,6}$/.test(c) ? c.padStart(6, '0') : c; };
+const quoteTime = at => at ? new Date(at).toLocaleString('ko-KR', {month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false}) : '없음';
+function quoteStatus(x) {
+  if (M.sample) return '';
+  const us = x.cur === 'USD', key = us ? FH_KEY : DG_KEY;
+  const code = us ? x.code.toUpperCase() : krCode(x.code);
+  const q = (us ? live.q : live.kr)[code];
+  const reason = !code ? '코드 없음' : !store.get(key) ? '키 없음' : live.errors.get(x.cur + code);
+  const state = reason || (q ? '조회 성공' : '조회 전');
+  const source = x.stale && q ? '이전 시세' : x.live ? (us ? 'Finnhub' : '국내 종가') : x.noPrice ? '현재가 없음' : '엑셀 가격';
+  return '<small style="white-space:normal">' + esc(state + ' · ' + source + (q?.at ? ' · 마지막 성공 ' + quoteTime(q.at) : '')) + '</small>';
+}
+live.errors = new Map();
 function stView() {
   return ((M && M.stocks) || []).map(x => {
     let q = null, f = null;
@@ -2188,9 +2215,11 @@ function stView() {
       const k = live.kr[krCode(x.code)];
       if (k && (x.price == null || !x.date || k.date > x.date)) q = k;
     }
+    if (M.sample) return x;
     if (!q && !f) return x;
     const price = q ? q.c : x.price, fx = f || x.fx, k = fx || 0;
-    return { ...x, price, fx, date: q ? q.date : x.date, live: !!q, liveSrc: q ? q.src : '', fxLive: !!f,
+    const stale = live.errors.has(x.cur + (x.cur === 'USD' ? x.code.toUpperCase() : krCode(x.code)));
+    return { ...x, price, fx, date: q ? q.date : x.date, live: !!q && !stale, stale, liveSrc: q ? q.src : '', fxLive: !!f && !live.fxError,
              cost: x.qty * x.avg * k, val: x.qty * (price ?? x.avg) * k, noPrice: price == null, noFx: !fx };
   });
 }
@@ -2208,8 +2237,9 @@ function assetsView() {
   });
 }
 function liveLine() {
-  const V = stView(), us = V.filter(x => x.liveSrc === 'fh').length, kr = V.filter(x => x.liveSrc === 'dg'), out = [];
-  if (us) out.push(`미국 ${us}종목 현재가 Finnhub ${hhmm(new Date(live.at))}`);
+  const V = stView(), us = V.filter(x => x.live && x.liveSrc === 'fh').length, kr = V.filter(x => x.live && x.liveSrc === 'dg'), out = [];
+  if (M?.sample) return '';
+  if (us) out.push(`미국 ${us}종목 Finnhub`);
   if (kr.length) { const d = kr.map(x => x.date).sort().pop(); out.push(`국내 ${kr.length}종목 ${d.slice(5).replace('-', '.')} 종가 (출처: 금융위원회, 공공데이터포털)`); }
   if (live.fx && V.some(x => x.fxLive)) out.push(`환율 ${live.fx.rate.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}원 (ECB ${live.fx.date.slice(5).replace('-', '.')})`);
   return (out.length ? `<br>자동 시세 · ${out.join(' · ')}` : '') + (live.msgs.length ? `<br><span style="color:var(--muted)">${live.msgs.map(esc).join(' · ')}</span>` : '');
@@ -2217,10 +2247,17 @@ function liveLine() {
 function paintLiveBtn() {
   const b = $('#stLive'); if (!b) return;
   b.hidden = !((M && M.stocks) || []).some(x => x.cur === 'USD' || x.code);
+  b.hidden ||= !!M?.sample;
   b.disabled = live.busy; b.textContent = live.busy ? '받는 중…' : '시세 새로고침';
+  $('#stSave').disabled = live.busy;
+  $('#stDiag').hidden = b.hidden;
+  $('#stDiag').disabled = live.busy;
+}
+function quoteFetch(url) {
+  return fetch(url, {cache: 'no-store', signal: AbortSignal.timeout(15000)});
 }
 async function fhQuote(sym, key) {
-  const r = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(sym)}&token=${encodeURIComponent(key)}`);
+  const r = await quoteFetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(sym)}&token=${encodeURIComponent(key)}`);
   if (r.status === 401 || r.status === 403) throw Object.assign(new Error('Finnhub 키가 맞지 않아요'), { fatal: 'key' });
   if (r.status === 429) throw Object.assign(new Error('Finnhub 호출 한도(1분 60회)를 넘었어요. 잠시 뒤 다시 해 주세요'), { fatal: 'limit' });
   if (!r.ok) throw new Error('Finnhub HTTP ' + r.status);
@@ -2232,7 +2269,7 @@ const DG_API = { stock: 'GetStockSecuritiesInfoService_V2/getStockPriceInfo_V2',
 async function dgClose(code, key, kind = 'stock') {
   const from = new Date(Date.now() - 14 * 864e5), ymd = dIso(from).replace(/-/g, '');
   const k = /%[0-9A-Fa-f]{2}/.test(key) ? key : encodeURIComponent(key); // 인코딩 키·디코딩 키 둘 다 받아요
-  const r = await fetch(`https://apis.data.go.kr/1160100/${DG_API[kind]}?serviceKey=${k}&resultType=json&numOfRows=30&pageNo=1&likeSrtnCd=${encodeURIComponent(code)}&beginBasDt=${ymd}`);
+  const r = await quoteFetch(`https://apis.data.go.kr/1160100/${DG_API[kind]}?serviceKey=${k}&resultType=json&numOfRows=30&pageNo=1&likeSrtnCd=${encodeURIComponent(code)}&beginBasDt=${ymd}`);
   let j = null; try { j = await r.json(); } catch (e) {}
   const err = j && j.OpenAPI_ServiceResponse && j.OpenAPI_ServiceResponse.cmmMsgHeader;
   if (err || r.status === 401 || r.status === 403) {
@@ -2252,7 +2289,7 @@ async function dgClose(code, key, kind = 'stock') {
 }
 async function ecbUsdKrw() {
   // ECB는 유로 기준 환율만 줘서 (원/유로) ÷ (달러/유로)로 원/달러를 계산해요
-  const r = await fetch('https://data-api.ecb.europa.eu/service/data/EXR/D.KRW+USD.EUR.SP00.A?lastNObservations=1&format=csvdata');
+  const r = await quoteFetch('https://data-api.ecb.europa.eu/service/data/EXR/D.KRW+USD.EUR.SP00.A?lastNObservations=1&format=csvdata');
   if (!r.ok) throw new Error('ECB HTTP ' + r.status);
   const lines = (await r.text()).trim().split(/\r?\n/), h = lines[0].split(',');
   const ci = h.indexOf('CURRENCY'), ti = h.indexOf('TIME_PERIOD'), vi = h.indexOf('OBS_VALUE'), v = {};
@@ -2261,10 +2298,21 @@ async function ecbUsdKrw() {
   return { rate: Math.round(v.KRW.val / v.USD.val * 100) / 100, date: v.KRW.date < v.USD.date ? v.KRW.date : v.USD.date };
 }
 // 종목을 차례로 받아요 (한 번에 몰아 보내지 않음). 키 오류처럼 다 같이 실패할 오류면 멈춰요
-async function liveEach(list, get, put, label, msgs, miss) {
+async function liveEach(list, get, put, label, msgs, miss, cur) {
   for (const s of list) {
-    try { const q = await get(s); if (q) put(s, q); else miss.push(s); }
-    catch (e) { msgs.push(e.fatal ? e.message : `${s} ${label}를 받지 못했어요: ${e.message}`); if (e.fatal) break; }
+    try {
+      const q = await get(s);
+      if (q) put(s, {...q, at:Date.now()});
+      else { miss.push(s); live.errors.set(cur+s, '시세 없음'); }
+    } catch (e) {
+      const why = e.name === 'TimeoutError' ? '응답 시간 초과' : e instanceof TypeError ? '연결 실패' : e.message;
+      msgs.push(e.fatal ? why : s + ' ' + label + ' 조회 실패 · ' + why);
+      live.errors.set(cur+s, '조회 실패');
+      if (e.fatal) {
+        for (const rest of list.slice(list.indexOf(s)+1)) live.errors.set(cur+rest, '조회 중단');
+        break;
+      }
+    }
   }
 }
 async function liveFetch(force) {
@@ -2274,12 +2322,15 @@ async function liveFetch(force) {
   const kr = [...new Set(S.filter(x => x.cur === 'KRW' && x.code).map(x => krCode(x.code)))];
   const hasUsd = S.some(x => x.cur === 'USD');
   if (!hasUsd && !kr.length) return;
-  if (live.busy || (!force && Date.now() - live.at < 15e3)) return; // 시작할 때 저장본·OneDrive로 두 번 그려도 한 번만
-  live.busy = true; paintLiveBtn();
+  const signature = JSON.stringify([us,kr,hasUsd]);
+  if (live.busy) { if (force || signature !== live.signature) live.again = true; return; }
+  if (!force && signature === live.signature && Date.now() - live.at < 15000) return;
+  live.signature = signature;
+  live.busy = true; live.errors.clear(); live.fxError = false; paintLiveBtn();
   const fk = store.get(FH_KEY), dk = store.get(DG_KEY), msgs = [], missUs = [], missKr = [], jobs = [];
-  if (hasUsd) jobs.push(ecbUsdKrw().then(f => { live.fx = f; }).catch(e => { msgs.push('환율을 받지 못했어요: ' + e.message); }));
+  if (hasUsd) jobs.push(ecbUsdKrw().then(f => { live.fx = {...f, at:Date.now()}; }).catch(e => { live.fxError = true; msgs.push('환율 조회 실패 · 기존 환율 사용 (' + e.message + ')'); }));
   if (us.length && fk) jobs.push(liveEach(us, async s => { const j = await fhQuote(s, fk); return j && j.c > 0 ? { c: j.c, date: j.t ? dIso(new Date(j.t * 1000)) : todayIso(), src: 'fh' } : null; },
-    (s, q) => { live.q[s] = q; }, '현재가', msgs, missUs));
+    (s, q) => { live.q[s] = q; }, '현재가', msgs, missUs, 'USD'));
   else if (us.length) msgs.push('설정 → 주식 시세에 Finnhub 키를 넣으면 미국 종목 현재가를 받아와요');
   // 주식에서 못 찾은 코드는 ETF에서 찾아요 (한 번 ETF로 찾은 코드는 다음부터 바로 ETF로)
   let etfOff = false;
@@ -2292,14 +2343,16 @@ async function liveFetch(force) {
       etfOff = true; msgs.push('ETF 종가는 data.go.kr에서 금융위원회_증권상품시세정보도 활용 신청해야 받아와요'); return null;
     }
   };
-  if (kr.length && dk) jobs.push(liveEach(kr, krGet, (s, q) => { live.kr[s] = q; }, '종가', msgs, missKr));
+  if (kr.length && dk) jobs.push(liveEach(kr, krGet, (s, q) => { live.kr[s] = q; }, '종가', msgs, missKr, 'KRW'));
   else if (kr.length) msgs.push('설정 → 주식 시세에 공공데이터포털 키를 넣으면 국내 종목 종가를 받아와요');
   if (S.some(x => x.cur === 'USD' && !x.code)) msgs.push('종목코드가 빈 USD 종목은 현재가를 받지 않아요');
   await Promise.all(jobs);
-  missUs.forEach(s => delete live.q[s]); missKr.forEach(s => delete live.kr[s]);
+  if (fk !== store.get(FH_KEY)) live.q = {};
+  if (dk !== store.get(DG_KEY)) live.kr = {};
   if (missUs.length) msgs.push(`Finnhub에서 찾지 못한 코드: ${missUs.join(', ')}`);
   if (missKr.length) msgs.push(`공공데이터포털에서 최근 2주 종가를 찾지 못한 코드: ${missKr.join(', ')}`);
   live.msgs = msgs; live.at = Date.now(); live.busy = false;
+  if (live.again) { live.again = false; if (M?.stocks?.length && !M.sample) return liveFetch(true); }
   renderStocks(); renderSettings();
   // 자산 연동 금액도 바뀌니 지금 보고 있는 개요·자산 화면을 다시 그려요 (안 보이는 화면은 들어갈 때 그려요)
   const on = $('.page.on');
@@ -2308,6 +2361,11 @@ async function liveFetch(force) {
   if (on && ['stocks', 'overview', 'assets'].includes(on.id)) countUp(on);
 }
 $('#stLive').onclick = () => liveFetch(true);
+$('#stDiag').onclick = async () => {
+  await liveFetch(true);
+  $('#stReport').open = true;
+  $('#stReport').scrollIntoView({block:'nearest'});
+};
 $('#stAcctSeg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   stAcct = b.dataset.acct || '';
@@ -2321,7 +2379,7 @@ $('#stSave').onclick = () => excelDo('시세', async () => {
     if (x.fxLive) ch['환율'] = x.fx;
     await tblUpdate('tblStocks', { '종목명': x.name, '계좌': x.acct }, ch);
   }
-  for (const a of assetsView().filter(y => y.linked && y.amt !== y.linked.sheet))
+  for (const a of assetsView().filter(y => y.linked && !stView().some(x => [y.name,y.alias].includes(x.acct) && (x.stale || x.noPrice || (x.cur === 'USD' && live.fxError))) && y.amt !== y.linked.sheet))
     await tblUpdate('tblAssets', { '자산명': a.name }, { '잔액(원)': a.amt, '기준일': a.date || todayIso() });
 });
 // 설정: 키 두 개 (이 브라우저에만 저장)
@@ -3457,6 +3515,7 @@ function show(btn) {
   btn.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
   const before = $('.page.on'), page = syncPages();
   if (page !== before && page.id !== 'empty') enter(page);
+  if (page.id === 'stocks') liveFetch();
 }
 
 /* ── 시작 ── */

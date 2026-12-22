@@ -292,6 +292,9 @@
   .hbar { margin-top: 14px; }
   .hbar-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
   .hbar-top b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  #asItems .hbar-top { gap: 8px; }
+  #asItems .hbar-top > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  #asItems .hbar-top > span:last-child { display: inline-flex; flex: none; align-items: center; gap: 4px; white-space: nowrap; }
   .track { display: flex; height: 10px; border-radius: 999px; background: rgba(255,255,255,.07); margin-top: 6px; overflow: hidden; }
   .track span { display: block; height: 100%; transform-origin: left; }
   .hmini { display: grid; grid-template-columns: 64px 1fr 44px; gap: 10px; align-items: center; margin-top: 9px; font-size: 12px; }
@@ -864,8 +867,9 @@ const CACHE_KEY = 'gagyebu-dashboard-cache-v4';
 const LOCK_KEY = 'gagyebu-dashboard-lock-v1';
 const PREF_KEY = 'gagyebu-dashboard-prefs-v1';
 // 고칠 때마다 APP_VERSION을 올리고 CHANGES 맨 앞에 한 줄 추가해요. '새 버전 확인'이 이 값을 비교해요.
-const APP_VERSION = '1.27';
+const APP_VERSION = '1.28';
 const CHANGES = [
+  ['1.28', '2026-12-22', ['자산 목록에서 계좌 설명이 길어도 금액과 수정 버튼이 오른쪽 한 줄에 정렬돼요.']],
   ['1.27', '2026-12-21', ['시세 새로고침 시 먼저 받은 시세부터 현재가와 수익률에 반영하고, 직전 시세보다 오래된 응답은 제외해요.']],
   ['1.26', '2026-12-21', ['주식 탭에서 시세 자동 조회, 종목별 조회 결과·마지막 성공 시각·시세 기준일 표시', '현재가가 없으면 손익과 수익률은 –로 표시하고 API 진단에서 실패 원인을 확인할 수 있어요.']],
   ['1.25', '2026-12-20', ['잠금 화면 바꿈: 암호를 정해 두었으면 잠겨 있는 동안 가계부 화면을 모두 가리고 암호 창(지문)만 보여요', '암호를 아직 정하지 않았으면 내 가계부 대신 예시 데이터로 된 샘플 화면을 보여 줘요. 설정에서 암호를 정하면 내 가계부가 보여요']],
